@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gantt Flow</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;background:#f0f2f5;color:#222;overflow:hidden;height:100vh}
+:root{--wk-w:34px}
+
+/* ── HEADER ── */
+.app-header{background:#1e2a3a;color:#fff;display:flex;flex-direction:column;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:200;position:relative;flex-shrink:0}
+.hdr-top{display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;flex-shrink:0}
+.hdr-toolbar{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:34px;border-top:1px solid rgba(255,255,255,.08);background:#192433;flex-shrink:0}
+.tb-left{display:flex;align-items:center;gap:4px}
+.tb-right{display:flex;align-items:center;gap:4px}
+.logo{font-weight:800;font-size:15px;letter-spacing:2px;color:#64b5f6;white-space:nowrap;flex-shrink:0}
+.vsep{width:1px;height:20px;background:rgba(255,255,255,.2);flex-shrink:0}
+.hdr-lbl{font-size:10px;font-weight:600;color:rgba(255,255,255,.45);text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.pi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:4px;color:#fff;outline:none;transition:border-color .2s;font-family:inherit;height:28px;padding:0 8px;font-size:12px}
+.pi:focus{border-color:#64b5f6}
+.pi::placeholder{color:rgba(255,255,255,.4)}
+.pi-name{min-width:150px;font-size:13px}
+/* ── DATE PICKER (European overlay) ── */
+.date-wrap{position:relative;display:inline-block;flex-shrink:0}
+.date-lbl{display:inline-flex;align-items:center;min-width:108px;cursor:pointer;white-space:nowrap;font-size:12px}
+.date-inp-ov{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;color-scheme:dark}
+
+/* ── CLICKABLE NAME SPAN in rows ── */
+.rn-show{flex:1;padding:0 6px 0 3px;font-size:13px;color:#222;cursor:pointer;overflow:hidden;
+         text-overflow:ellipsis;white-space:nowrap;align-self:center;border-radius:2px;
+         user-select:none;min-width:0}
+.rn-show:hover{background:#e3f2fd;color:#0d47a1}
+
+/* ── BOOKING EDIT button ── */
+.ivi-edit{background:none;border:1px solid #e0e0e0;border-radius:3px;cursor:pointer;padding:2px 7px;font-size:11px;color:#1565c0}
+.ivi-edit:hover{background:#e3f2fd;border-color:#1565c0}
+.btn{padding:0 10px;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.3px;transition:background .15s,transform .1s;white-space:nowrap;height:26px;display:inline-flex;align-items:center;gap:4px}
+.btn:active{transform:scale(.97)}
+/* Toolbar buttons – unified dark-theme style */
+.b-tb{background:rgba(255,255,255,.10);color:#d0d8e8;border:1px solid rgba(255,255,255,.16)}
+.b-tb:hover{background:rgba(255,255,255,.20)!important}
+/* Help / Guide button */
+.b-help{background:#263547;color:#90caf9;border:1px solid rgba(144,202,249,.35)}
+.zoom-ctrl{display:flex;align-items:center;gap:3px}
+.zoom-btn{background:rgba(255,255,255,.10);color:#d0d8e8;border:1px solid rgba(255,255,255,.22);
+          border-radius:3px;width:22px;height:22px;cursor:pointer;font-size:15px;font-weight:700;
+          line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.zoom-btn:hover{background:rgba(255,255,255,.22)}
+.zoom-lbl{font-size:11px;color:#90a4ae;min-width:36px;text-align:center;font-weight:700;cursor:pointer;border-radius:3px;padding:2px 3px}
+.zoom-lbl:hover{background:rgba(255,255,255,.15);color:#fff}
+.b-help:hover{background:#2e4060!important}
+/* Today button (stays subtle) */
+.b-td{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.20)}
+.b-td:hover{background:rgba(255,255,255,.22)!important}
+/* Modal buttons */
+.b-ok {background:#42a5f5;color:#fff}
+.b-ok:hover{background:#1e88e5!important}
+.b-can{background:#e0e0e0;color:#555}
+.b-can:hover{background:#c8c8c8!important}
+.b-del{background:#ef5350;color:#fff}
+.b-del:hover{background:#c62828!important}
+/* Lang toggle */
+.lang-toggle{display:flex;gap:4px}
+.lang-btn{padding:2px 10px;border-radius:3px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#90caf9;font-size:11px;font-weight:700;cursor:pointer}
+.lang-btn.active{background:#1565c0;color:#fff;border-color:#1565c0}
+/* Help modal content */
+.help-body{max-height:60vh;overflow-y:auto;padding-right:4px}
+.help-section{margin-bottom:16px}
+.help-section h4{font-size:12px;font-weight:700;color:#1565c0;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.help-section p,.help-section li{font-size:12px;color:#444;line-height:1.6}
+.help-section ul{padding-left:16px}
+
+/* ── NOTIFICATION ── */
+.notif{background:#1565c0;color:#fff;padding:6px 14px;font-size:12px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.notif.hidden{display:none}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.gantt-outer{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+
+/* ── TABLE ──
+   CRITICAL: border-collapse:separate is required for position:sticky to work
+   correctly in thead and left columns. With collapse, sticky cells show gaps/flickers. */
+.gt{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content;min-width:100%}
+
+/* ── STICKY LEFT COLUMNS ── */
+.sc  {position:sticky;z-index:5;background:#fff}
+.sc-n{left:0;  width:360px;min-width:360px}
+.sc-p{left:360px;width:60px;min-width:60px}
+
+/* ── STICKY HEADER ──
+   Row 1 height = 26px → row 2 must be top:26px */
+thead th{position:sticky;top:0;z-index:4;border:none;user-select:none}
+thead .sc-n,
+thead .sc-p{z-index:12}
+
+/* month row (row 1, h=26px) */
+.th-mo-hdr{background:#2c3e50;color:rgba(255,255,255,.55);font-size:10px;font-weight:700;text-align:left;padding:4px 10px;border-right:1px solid #3d5166;border-bottom:1px solid #3d5166;height:26px}
+.th-mo    {background:#2c3e50;color:#fff;text-align:center;font-size:11px;font-weight:700;padding:4px 2px;border-right:2px solid #3d5166;border-bottom:1px solid #3d5166;white-space:nowrap;overflow:hidden;height:26px}
+
+/* week row (row 2, top:26px) */
+.th-wk{background:#34495e;color:#90a4ae;text-align:center;font-size:10px;padding:3px 1px;border-right:1px solid #455a64;border-bottom:2px solid #2c3e50;width:var(--wk-w);min-width:var(--wk-w);cursor:default;white-space:nowrap;top:26px;height:22px;overflow:hidden}
+.th-wk.mo-s  {border-left:2px solid #546e7a}
+.th-wk.today {background:#1565c0!important;color:#fff!important;font-weight:700}
+.th-wk.conflict{background:#b71c1c!important;color:#fff!important;animation:kpulse 1.4s infinite}
+@keyframes kpulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ── SECTION ROWS ── */
+.tr-sec td{background:#ecf0f1;color:#7f8c8d;font-weight:700;font-size:10px;text-transform:uppercase;
+           letter-spacing:.8px;padding:3px 10px;border-bottom:2px solid #ddd;height:24px;cursor:pointer;user-select:none}
+.tr-sec .sc{z-index:8;background:#ecf0f1}
+.tr-sec td.wc{background:#ecf0f1}
+.tr-sec:hover td{background:#dde4ea;color:#4a6070}
+/* collapse/expand sections */
+#gBody.hide-emp tr[data-rt="employee"]{display:none}
+#gBody.hide-ph tr[data-rt="phase"],#gBody.hide-ph tr[data-rt="milestone"],
+#gBody.hide-ph tr[data-rt="group"],#gBody.hide-ph .tr-grp-child{display:none}
+/* vacation booking (0% FTE) */
+.bb-vac{background:#ef9a9a!important}
+/* hide bar labels */
+#go.hide-labels .bb-lbl{display:none}
+/* suppress conflict indicators when labels hidden OR employee section collapsed */
+#go.hide-labels .th-wk.conflict,
+#go.emp-hidden  .th-wk.conflict{background:#34495e!important;color:#90a4ae!important;animation:none!important}
+/* toolbar active toggle button */
+.b-tb.active{background:rgba(100,181,246,.25)!important;color:#64b5f6;border-color:#64b5f6}
+
+/* ── DATA ROWS ── */
+.tr-d{min-height:36px;height:auto}
+.tr-d:hover .sc{background:#f5f8ff!important}
+.tr-d td{border-right:1px solid #eee;border-bottom:1px solid #f0f0f0}
+.tr-d .sc-n{padding:0;border-right:1px solid #e0e0e0}
+.tr-d .sc-p{text-align:center;font-size:12px;font-weight:600;color:#555;
+            border-right:1px solid #e0e0e0;cursor:pointer;padding:0 4px}
+.tr-d .sc-p:hover{background:#e3f2fd!important;color:#1565c0}
+.tr-d .sc-p.nd{cursor:default;color:#ccc}
+.tr-d .sc-p.nd:hover{background:inherit!important;color:#ccc}
+
+/* ── ROW NAME CELL ── */
+.rni{display:flex;align-items:center;min-height:36px}
+.gh{width:22px;display:flex;align-items:center;justify-content:center;
+    color:#d0d0d0;cursor:grab;font-size:14px;flex-shrink:0;user-select:none;align-self:flex-start;padding-top:9px}
+.gh:hover{color:#888}
+.gh:active{cursor:grabbing}
+.ph-bar{width:4px;min-height:36px;flex-shrink:0;align-self:stretch}
+.rn-in{border:none;outline:none;background:transparent;font-size:13px;flex:1;
+       padding:0 6px 0 3px;font-family:inherit;color:#222;min-width:0;
+       resize:none;overflow:hidden;line-height:1.4;word-break:break-word;
+       align-self:center}
+.rn-in:focus{background:#fffde7;border-radius:2px}
+/* legend color picker with names */
+.legend-csw-row{display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 4px;border-radius:3px;border:2px solid transparent}
+.legend-csw-row:hover{background:#e3f2fd}
+.legend-csw-row.active{border-color:#1565c0;background:#e3f2fd}
+.legend-csw-row .csw-dot{width:18px;height:18px;border-radius:3px;flex-shrink:0}
+.legend-csw-row .csw-lbl{font-size:12px;color:#222}
+
+/* ── ROW DELETE BUTTON ── */
+.row-del-btn{font-size:12px;color:#d0d0d0;cursor:pointer;padding:0 4px;flex-shrink:0;
+             user-select:none;align-self:flex-start;padding-top:10px}
+.row-del-btn:hover{color:#ef5350}
+
+/* ── WEEK CELLS ── */
+.wc{width:var(--wk-w);min-width:var(--wk-w);position:relative;user-select:none}
+.tr-d .wc{cursor:crosshair}
+.tr-d .wc:hover{background:rgba(100,181,246,.13)}
+.tr-d .wc.today-col{background:rgba(21,101,192,.07)}
+.tr-d .wc.mo-s{border-left:1px solid #c5cfd6!important}
+/* Group bars must not be interrupted by separators */
+.tr-grp .wc.mo-s{border-left:none!important}
+.wc.dp {background:rgba(33,150,243,.25)!important}
+.wc.pdp{background:rgba(76,175,80,.25)!important}
+
+/* ── BOOKING BAR – uniform fill, edge to edge, no rounding ── */
+.bb{position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:0}
+.bb.s,.bb.e,.bb.se,.bb.m{left:0;right:0;border-radius:0}
+.bb-lbl{font-size:8.5px;font-weight:700;color:#222;white-space:nowrap;padding:0 2px}
+
+/* ── MILESTONE DIAMOND ── */
+.ms-d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+      font-size:30px;pointer-events:none;line-height:1}
+
+/* ── GROUP ROW – slim (half height of phase rows) ── */
+.tr-grp td{background:#edf1f5;border-bottom:1px solid #d8dfe8;height:20px;padding-top:0;padding-bottom:0}
+.tr-grp .sc{z-index:8;background:#edf1f5}
+.tr-grp:hover .sc{background:#dfe6ef!important}
+.tr-grp .sc-n{font-weight:700;font-size:12px}
+.tr-grp .rni{justify-content:center;min-height:20px}
+.tr-grp .ph-bar{min-height:20px}
+.tr-grp .rn-show{text-align:center;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:11px;color:#2c3e50}
+.tr-grp .gh{padding-top:3px;font-size:12px}
+/* Group summary bar – MS-Project style: thin black line + vertical ticks at start/end */
+.grp-b{position:absolute;top:calc(50% - 1px);height:2px;left:0;right:0;
+       background:#2c3e50;pointer-events:none}
+.grp-b.s::before,.grp-b.se::before{content:'';position:absolute;left:0;top:-5px;width:2px;height:12px;background:#2c3e50}
+.grp-b.e::after ,.grp-b.se::after {content:'';position:absolute;right:0;top:-5px;width:2px;height:12px;background:#2c3e50}
+/* Phase rows inside a group: slight indent */
+.tr-grp-child .rni{padding-left:16px}
+
+/* ── LEGEND MODAL ── */
+.legend-list{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;margin-bottom:10px}
+.legend-item{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;background:#f5f5f5;transition:background .1s}
+.legend-item.leg-drag-over{border-top:2px solid #1565c0}
+.legend-item.leg-dragging{opacity:.3}
+.legend-swatch{width:24px;height:24px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,.15);cursor:pointer}
+.legend-item-name{flex:1;font-size:12px;font-weight:500}
+.legend-item-del{font-size:11px;color:#bbb;cursor:pointer;padding:0 4px}
+.legend-item-del:hover{color:#ef5350}
+.legend-gh{font-size:13px;color:#bbb;cursor:grab;user-select:none;padding:0 2px;flex-shrink:0}
+.legend-gh:active{cursor:grabbing}
+/* used preset swatch: strikethrough diagonal line */
+.csw.csw-used{position:relative;cursor:not-allowed;opacity:1}
+.csw.csw-used::after{content:'';position:absolute;inset:0;border-radius:4px;
+  background:linear-gradient(to bottom right,transparent 42%,rgba(0,0,0,.72) 42%,rgba(0,0,0,.72) 58%,transparent 58%)}
+
+/* ── ROW DRAG INDICATOR ── */
+.tr-d.drag-top    td{border-top:2px solid #2196f3!important}
+.tr-d.drag-bottom td{border-bottom:2px solid #2196f3!important}
+.tr-grp.drag-top  td{border-top:2px solid #2196f3!important}
+.tr-grp.drag-bottom td{border-bottom:2px solid #2196f3!important}
+.tr-d.dragging,.tr-grp.dragging{opacity:.3;pointer-events:none}
+/* drag into group */
+.tr-grp.drag-into td{background:rgba(21,101,192,.13)!important;outline:2px dashed #1565c0;outline-offset:-2px}
+
+/* ── MODALS ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center}
+.mo.hidden{display:none}
+.mb{background:#fff;border-radius:8px;padding:22px 24px;min-width:300px;max-width:460px;width:90%;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.mb h3{font-size:15px;margin-bottom:14px;color:#1e2a3a}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#777;margin:10px 0 4px;display:block}
+.mi{width:100%;padding:7px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;outline:none;font-family:inherit;transition:border-color .2s}
+.mi:focus{border-color:#42a5f5}
+.mi:disabled{opacity:.4;cursor:not-allowed;background:#f5f5f5}
+.mi-ta{resize:vertical;min-height:90px;line-height:1.4}
+.abw-row{display:flex;align-items:center;gap:8px;margin:10px 0 6px;cursor:pointer;font-size:13px;font-weight:600;color:#c62828;user-select:none}
+.abw-row input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#e53935;flex-shrink:0}
+.hint{font-size:11px;color:#888;margin-top:3px}
+.ma  {display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.ma-sp{display:flex;gap:8px;margin-top:18px;justify-content:space-between}
+.ma-sp>div{display:flex;gap:8px}
+
+/* Color grid */
+.cgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.csw{width:26px;height:26px;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:transform .1s}
+.csw:hover{transform:scale(1.2)}
+.csw.active{border-color:#222;box-shadow:0 0 0 1px #fff inset}
+
+/* Interval list */
+.ivlist{max-height:200px;overflow-y:auto;margin:8px 0}
+.ivi{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:4px;margin-bottom:3px;font-size:12px;background:#f8f9fa}
+.ivi-del{background:none;border:1px solid #e0e0e0;border-radius:3px;cursor:pointer;padding:2px 7px;font-size:11px;color:#999}
+.ivi-del:hover{background:#ffebee;color:#e53935;border-color:#e53935}
+.iv-empty{color:#bbb;font-size:12px;padding:10px;text-align:center;font-style:italic}
+
+/* Tooltip */
+.tip{position:fixed;background:rgba(30,42,58,.93);color:#fff;padding:6px 10px;border-radius:4px;
+     font-size:11px;pointer-events:none;z-index:9999;white-space:pre;line-height:1.6}
+.tip.hidden{display:none}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#f0f0f0}
+::-webkit-scrollbar-thumb{background:#bbb;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#999}
+</style>
+</head>
+<body>
+
+<input type="file" id="fi" accept=".json" style="display:none">
+
+<div class="app-body">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="app-header">
+    <!-- Row 1: Projektinfo -->
+    <div class="hdr-top">
+      <span class="logo">⬡ GANTT FLOW</span>
+      <div class="vsep"></div>
+      <input id="pnInput" class="pi pi-name" type="text" data-i18n-ph="ph_projname" placeholder="Projektname" value="Mein Projekt">
+      <div class="vsep"></div>
+      <span class="hdr-lbl" data-i18n="lbl_from">Von</span>
+      <div class="date-wrap">
+        <span id="projStartLbl" class="pi date-lbl">TT.MM.JJJJ</span>
+        <input id="projStart" type="date" class="date-inp-ov">
+      </div>
+      <span class="hdr-lbl" data-i18n="lbl_to">Bis</span>
+      <div class="date-wrap">
+        <span id="projEndLbl" class="pi date-lbl">TT.MM.JJJJ</span>
+        <input id="projEnd" type="date" class="date-inp-ov">
+      </div>
+      <button class="btn b-td" onclick="scrollToToday()" data-i18n="btn_today">◎ Heute</button>
+    </div>
+    <!-- Row 2: Toolbar -->
+    <div class="hdr-toolbar">
+      <div class="tb-left">
+        <button class="btn b-tb" onclick="addEmployee()" data-i18n="btn_employee">+ Mitarbeiter</button>
+        <button class="btn b-tb" onclick="addPhase()"    data-i18n="btn_phase">+ Phase</button>
+        <button class="btn b-tb" onclick="addMilestone()" data-i18n="btn_milestone">+ Meilenstein</button>
+        <button class="btn b-tb" onclick="addGroup()"    data-i18n="btn_group">+ Gruppe</button>
+        <div class="vsep" style="height:14px;margin:0 2px"></div>
+        <button class="btn b-tb" onclick="openExportModal()" data-i18n="btn_export">↑ Export</button>
+        <button class="btn b-tb" onclick="document.getElementById('fi').click()" data-i18n="btn_import">↓ Import</button>
+        <div class="vsep" style="height:14px;margin:0 2px"></div>
+        <button class="btn b-tb" onclick="openLegendModal()" data-i18n="btn_legend">Legende</button>
+        <div class="vsep" style="height:14px;margin:0 2px"></div>
+        <button class="btn b-tb" id="btnLabels" onclick="toggleLabels()" data-i18n="btn_labels" title="">Balkenwerte ausblenden</button>
+      </div>
+      <div class="tb-right">
+        <div class="zoom-ctrl">
+          <button class="zoom-btn" onclick="zoomFit()" title="An Fensterbreite anpassen / Fit to window" style="font-size:13px;letter-spacing:-1px">↔</button>
+          <button class="zoom-btn" onclick="zoomOut()" title="Zoom −">−</button>
+          <span id="zoomLbl" class="zoom-lbl" onclick="zoomReset()" title="Klick → 100% zurücksetzen">100%</span>
+          <button class="zoom-btn" onclick="zoomIn()"  title="Zoom +">+</button>
+        </div>
+        <div class="vsep" style="height:14px;margin:0 4px"></div>
+        <div class="lang-toggle">
+          <button class="lang-btn" id="langDe" onclick="setLang('de')">DE</button>
+          <button class="lang-btn" id="langEn" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="btn b-help" onclick="openHelpModal()" data-i18n="btn_help" style="margin-left:6px">📖 Anleitung</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ NOTIFICATION ═══ -->
+  <div id="notif" class="notif hidden">
+    <span id="notifMsg"></span>
+    <button class="btn b-ok"  style="font-size:11px;padding:3px 10px" onclick="confirmImport()" data-i18n="btn_import_confirm">Importieren</button>
+    <button class="btn b-can" style="font-size:11px;padding:3px 10px" onclick="dismissNotif()" data-i18n="btn_close">Schließen</button>
+  </div>
+
+  <!-- ═══ GANTT ═══ -->
+  <div class="gantt-outer" id="go">
+    <table class="gt" id="gt">
+      <thead id="gHead"></thead>
+      <tbody id="gBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ FTE MODAL ═══ -->
+<div class="mo hidden" id="moFTE">
+  <div class="mb">
+    <h3 data-i18n="mo_fte_title">Ressourcen-Belegung</h3>
+    <label class="abw-row" id="abwRow">
+      <input type="checkbox" id="chkAbw">
+      <span data-i18n="lbl_absent">Abwesend</span>
+    </label>
+    <label class="ml" data-i18n="mo_fte_fte">Auslastung (FTE %)</label>
+    <input class="mi" id="iFTE" type="number" min="0" max="200" step="10" value="100">
+    <div class="hint" id="fteVacHint" style="color:#e53935"></div>
+    <label class="ml" data-i18n="mo_fte_pt">Personentage / Woche</label>
+    <input class="mi" id="iPT" type="number" min="0" max="10" step="0.5" value="5.0">
+    <label class="ml" data-i18n="mo_fte_h">Stunden / Arbeitstag</label>
+    <input class="mi" id="iH"  type="number" min="0" max="16" step="0.5" value="8.0">
+    <div class="hint" id="fteHint"></div>
+    <div class="ma">
+      <button class="btn b-can" onclick="closeModal('moFTE')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn b-ok"  onclick="confirmFTE()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BOOKING DETAIL MODAL ═══ -->
+<div class="mo hidden" id="moBook">
+  <div class="mb">
+    <h3 id="moBookTitle" data-i18n="mo_book_title">Belegungs-Details</h3>
+    <div class="ivlist" id="ivList"></div>
+    <div class="ma-sp">
+      <button class="btn b-del" id="moBookDelAll" onclick="deleteAllInChain()" data-i18n="mo_book_del">Alle löschen</button>
+      <button class="btn b-can" onclick="closeModal('moBook')" data-i18n="btn_close">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SOLL-PT MODAL ═══ -->
+<div class="mo hidden" id="moSollPT">
+  <div class="mb" style="width:340px;max-width:95vw">
+    <h3 id="moSollTitle" data-i18n="mo_soll_title">Soll-Personentage</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+      <div>
+        <label class="ml" data-i18n="mo_soll_from">Von (Woche)</label>
+        <select class="mi" id="iSollFrom" onchange="refreshSollHintFromModal()"></select>
+      </div>
+      <div>
+        <label class="ml" data-i18n="mo_soll_to">Bis (Woche)</label>
+        <select class="mi" id="iSollTo" onchange="refreshSollHintFromModal()"></select>
+      </div>
+    </div>
+    <label class="ml" data-i18n="mo_soll_lbl">Soll-PT (gesamt)</label>
+    <input class="mi" id="iSollPT" type="number" min="0" step="1" value="0">
+    <div class="hint" id="sollHint"></div>
+    <div class="ma">
+      <button class="btn b-can" onclick="closeModal('moSollPT')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn b-ok"  onclick="confirmSollPT()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PHASE EDIT MODAL ═══ -->
+<div class="mo hidden" id="moPh">
+  <div class="mb">
+    <h3 data-i18n="mo_ph_title">Phase bearbeiten</h3>
+    <label class="ml" data-i18n="lbl_name">Name</label>
+    <input class="mi" id="iPhName" type="text">
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_label">Beschriftung</label>
+    <textarea class="mi mi-ta" id="iPhLabel" rows="5" data-i18n-ph="ph_label"></textarea>
+    <div class="hint" data-i18n="hint_label">Als Tooltip über dem Balken angezeigt.</div>
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_color">Farbe</label>
+    <div class="cgrid" id="colorGrid"></div>
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_group">Gruppe</label>
+    <select class="mi" id="iPhGroup"></select>
+    <div class="ma-sp">
+      <button class="btn b-del" onclick="deleteCurrentPhase()" data-i18n="mo_ph_del">Phase löschen</button>
+      <div>
+        <button class="btn b-can" onclick="closeModal('moPh')" data-i18n="btn_cancel">Abbrechen</button>
+        <button class="btn b-ok"  onclick="confirmPhaseEdit()" style="margin-left:8px" data-i18n="btn_save">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MILESTONE MODAL ═══ -->
+<div class="mo hidden" id="moMs">
+  <div class="mb">
+    <h3 id="moMsTitle">Meilenstein</h3>
+    <p id="moMsText" style="font-size:12px;color:#666;margin-bottom:12px"></p>
+    <label class="ml" data-i18n="mo_ms_kw">Kalenderwoche</label>
+    <select class="mi" id="iMsWk"></select>
+    <div class="ma-sp">
+      <button class="btn b-del" onclick="deleteMsFromModal()" data-i18n="mo_ms_del">Löschen</button>
+      <div>
+        <button class="btn b-can" onclick="closeModal('moMs')" data-i18n="btn_cancel">Abbrechen</button>
+        <button class="btn b-ok"  onclick="confirmMsMove()" style="margin-left:8px" data-i18n="mo_ms_move">Verschieben</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INTERVAL EDIT MODAL ═══ -->
+<div class="mo hidden" id="moIvEdit">
+  <div class="mb">
+    <h3 data-i18n="mo_iv_title">Belegung bearbeiten</h3>
+    <label class="ml" data-i18n="mo_iv_from">Von (Woche)</label>
+    <select class="mi" id="iIvStart"></select>
+    <label class="ml" data-i18n="mo_iv_to">Bis (Woche)</label>
+    <select class="mi" id="iIvEnd"></select>
+    <label class="abw-row" id="ivAbwRow">
+      <input type="checkbox" id="chkIvAbw">
+      <span data-i18n="lbl_absent">Abwesend</span>
+    </label>
+    <label class="ml" data-i18n="mo_fte_fte">Auslastung (FTE %)</label>
+    <input class="mi" id="iIvFTE" type="number" min="0" max="200" step="10" value="100">
+    <label class="ml" data-i18n="mo_fte_pt">Personentage / Woche</label>
+    <input class="mi" id="iIvPT" type="number" min="0" max="10" step="0.5" value="5.0">
+    <label class="ml" data-i18n="mo_fte_h">Stunden / Arbeitstag</label>
+    <input class="mi" id="iIvH"  type="number" min="0" max="16" step="0.5" value="8.0">
+    <div class="hint" id="iIvHint"></div>
+    <div class="ma">
+      <button class="btn b-can" onclick="closeModal('moIvEdit')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn b-ok"  onclick="confirmIvEdit()" data-i18n="btn_save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MILESTONE EDIT MODAL ═══ -->
+<div class="mo hidden" id="moMsEdit">
+  <div class="mb">
+    <h3 data-i18n="mo_mse_title">Meilenstein bearbeiten</h3>
+    <label class="ml" data-i18n="lbl_name">Name</label>
+    <input class="mi" id="iMsEditName" type="text">
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_label">Beschriftung</label>
+    <textarea class="mi mi-ta" id="iMsLabel" rows="5" data-i18n-ph="ph_label"></textarea>
+    <div class="hint" data-i18n="hint_label">Als Tooltip über dem Balken angezeigt.</div>
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_color">Farbe</label>
+    <div class="cgrid" id="msColorGrid"></div>
+    <label class="ml" style="margin-top:8px" data-i18n="lbl_group">Gruppe</label>
+    <select class="mi" id="iMsGroup"></select>
+    <div class="ma-sp">
+      <button class="btn b-del" onclick="deleteMsFromEdit()" data-i18n="mo_mse_del">Meilenstein löschen</button>
+      <div>
+        <button class="btn b-can" onclick="closeModal('moMsEdit')" data-i18n="btn_cancel">Abbrechen</button>
+        <button class="btn b-ok"  onclick="confirmMsEdit()" style="margin-left:8px" data-i18n="btn_save">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EXPORT MODAL ═══ -->
+<div class="mo hidden" id="moExp">
+  <div class="mb">
+    <h3 data-i18n="mo_exp_title">Exportieren</h3>
+    <label class="ml" data-i18n="mo_exp_fn">Dateiname</label>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+      <span id="iExpPrefix" style="font-size:12px;color:#888;white-space:nowrap;flex-shrink:0;font-family:monospace"></span>
+      <input class="mi" id="iExpName" type="text" style="flex:1;min-width:0" placeholder="Projektname">
+      <span style="font-size:12px;color:#888;flex-shrink:0">.json</span>
+    </div>
+    <label class="ml" data-i18n="mo_exp_comment">Kommentar (optional)</label>
+    <input class="mi" id="iExpComment" type="text" placeholder="z.B. Stand nach Kickoff…">
+    <div class="ma" style="flex-wrap:wrap;gap:6px">
+      <button class="btn b-can" onclick="closeModal('moExp')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn b-tb" style="background:#455a64" onclick="doExportSavePicker()" data-i18n="mo_exp_folder">📁 Ordner wählen…</button>
+      <button class="btn b-ok"  onclick="doExport(false)" data-i18n="btn_ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GROUP EDIT MODAL ═══ -->
+<div class="mo hidden" id="moGroup">
+  <div class="mb">
+    <h3 data-i18n="mo_grp_title">Gruppe bearbeiten</h3>
+    <label class="ml" data-i18n="lbl_name">Name</label>
+    <input class="mi" id="iGrpName" type="text">
+    <div class="ma-sp">
+      <button class="btn b-del" onclick="deleteGroup()" data-i18n="mo_grp_del">Gruppe löschen</button>
+      <div>
+        <button class="btn b-can" onclick="closeModal('moGroup')" data-i18n="btn_cancel">Abbrechen</button>
+        <button class="btn b-ok" onclick="confirmGroupEdit()" style="margin-left:8px" data-i18n="btn_save">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EMPLOYEE EDIT MODAL ═══ -->
+<div class="mo hidden" id="moEmp">
+  <div class="mb" style="width:340px;max-width:95vw">
+    <h3 data-i18n="mo_emp_title" style="margin-bottom:14px">Mitarbeiter bearbeiten</h3>
+    <div class="mf" style="margin-bottom:8px">
+      <label style="font-size:12px;color:#555;display:block;margin-bottom:4px" data-i18n="lbl_empname">Name</label>
+      <input id="iEmpName" type="text" class="inp" style="width:100%" placeholder="">
+    </div>
+    <div class="mf" style="margin-bottom:10px">
+      <label style="font-size:12px;color:#555;display:block;margin-bottom:4px" data-i18n="lbl_empnote">Notiz</label>
+      <textarea id="iEmpNote" class="inp" style="width:100%;resize:vertical;min-height:56px;font-size:12px" data-i18n-ph="ph_empnote" placeholder="Hinweis, Kommentar…"></textarea>
+    </div>
+    <div class="ma" style="margin-top:14px;gap:6px">
+      <button class="btn b-ok" onclick="confirmEmpEdit()" data-i18n="btn_ok">OK</button>
+      <button class="btn b-can" onclick="closeModal('moEmp')" data-i18n="btn_cancel">Abbrechen</button>
+      <button class="btn" style="background:#c62828;color:#fff;border-color:#c62828;margin-left:auto"
+              onclick="deleteEmpFromModal()" data-i18n="btn_delete">Löschen</button>
+    </div>
+    <input type="hidden" id="iEmpId">
+  </div>
+</div>
+
+<!-- ═══ LEGEND MODAL ═══ -->
+<div class="mo hidden" id="moLegend">
+  <div class="mb" style="width:420px;max-width:95vw">
+    <h3 data-i18n="btn_legend">Legende</h3>
+    <p style="font-size:11px;color:#888;margin:4px 0 10px" data-i18n="legend_hint">Farben definieren – werden in allen Farbwählern verwendet.</p>
+    <!-- Aktuelle Legende -->
+    <div class="legend-list" id="legendList"></div>
+    <!-- Neue Farbe hinzufügen -->
+    <div style="border-top:1px solid #eee;padding-top:10px;margin-top:4px">
+      <p style="font-size:11px;color:#666;margin-bottom:6px" data-i18n="legend_pick">Farbe wählen:</p>
+      <div id="legendPresetGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="mi" id="iLegendName" type="text" style="flex:1" placeholder="Name…" data-i18n-ph="legend_name_ph">
+        <button class="btn b-ok" onclick="addLegendEntry()" data-i18n="btn_add">Hinzufügen</button>
+      </div>
+    </div>
+    <div class="ma" style="margin-top:10px">
+      <button class="btn b-can" onclick="closeModal('moLegend')" data-i18n="btn_close">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HELP MODAL ═══ -->
+<div class="mo hidden" id="moHelp">
+  <div class="mb" style="width:560px;max-width:95vw">
+    <h3 data-i18n="mo_help_title" style="margin-bottom:14px">Anleitung</h3>
+    <div class="help-body" id="helpBody"></div>
+    <div class="ma" style="margin-top:14px">
+      <button class="btn b-can" onclick="closeModal('moHelp')" data-i18n="btn_close">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOOLTIP ═══ -->
+<div class="tip hidden" id="tip"></div>
+
+<script>
+'use strict';
+// ════════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════════
+const MN = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+
+// ════════════════════════════════════════════
+// I18N – Zweisprachigkeit DE / EN
+// ════════════════════════════════════════════
+const I18N = {
+  de: {
+    lbl_from:'Von', lbl_to:'Bis',
+    btn_today:'◎ Heute',
+    btn_employee:'+ Mitarbeiter', btn_phase:'+ Phase', btn_milestone:'+ Meilenstein',
+    btn_export:'↑ Export', btn_import:'↓ Import', btn_help:'📖 Anleitung',
+    ph_projname:'Projektname',
+    sec_employees:'MITARBEITER', sec_phases:'PHASEN & MEILENSTEINE',
+    col_struct:'Struktur & Name', col_total:'Gesamt PT',
+    mo_fte_title:'Ressourcen-Belegung',
+    mo_fte_fte:'Auslastung (FTE %)', mo_fte_pt:'Personentage / Woche', mo_fte_h:'Stunden / Arbeitstag',
+    mo_book_title:'Belegungs-Details', mo_book_del:'Alle löschen',
+    mo_soll_title:'Soll-Personentage', mo_soll_lbl:'Soll-PT (gesamt)',
+    mo_ph_title:'Phase bearbeiten', mo_ph_del:'Phase löschen',
+    mo_ms_kw:'Kalenderwoche', mo_ms_del:'Löschen', mo_ms_move:'Verschieben',
+    mo_iv_title:'Belegung bearbeiten', mo_iv_from:'Von (Woche)', mo_iv_to:'Bis (Woche)',
+    mo_mse_title:'Meilenstein bearbeiten', mo_mse_del:'Meilenstein löschen',
+    mo_exp_title:'Exportieren', mo_exp_fn:'Dateiname', mo_exp_comment:'Kommentar (optional)',
+    mo_exp_folder:'📁 Ordner wählen…',
+    mo_help_title:'Anleitung',
+    lbl_name:'Name', lbl_color:'Farbe', lbl_group:'Gruppe',
+    btn_cancel:'Abbrechen', btn_save:'Speichern', btn_close:'Schließen',
+    btn_ok:'OK', btn_import_confirm:'Importieren',
+    btn_group:'+ Gruppe', btn_legend:'Legende', btn_add:'Hinzufügen',
+    mo_grp_title:'Gruppe bearbeiten', mo_grp_del:'Gruppe löschen',
+    legend_hint:'Farben aus der Palette hinzufügen – werden in allen Farbwählern verwendet.',
+    legend_pick:'Farbe wählen:', legend_name_ph:'Name…',
+    ph_empname:'Name', ph_phname:'Phasenname', ph_msname:'Meilensteinname', ph_grpname:'Gruppenname',
+    tt_move:'Verschieben', tt_emp_del:'Mitarbeiter löschen', tt_emp_edit:'Mitarbeiter bearbeiten',
+    tt_ph_edit:'Phase bearbeiten', tt_ph_name:'Name & Farbe bearbeiten',
+    tt_ms_edit:'Meilenstein bearbeiten', tt_ms_name:'Farbe & Name bearbeiten',
+    tt_grp_edit:'Gruppe bearbeiten',
+    mo_emp_title:'Mitarbeiter bearbeiten', lbl_empname:'Name', btn_delete:'Löschen',
+    lbl_empnote:'Notiz', ph_empnote:'Hinweis, Kommentar…',
+    mo_book_empty:'Keine Belegungen', tt_book_edit:'Belegung bearbeiten', tt_book_show:'Belegungen anzeigen',
+    mo_soll_from:'Von (Woche)', mo_soll_to:'Bis (Woche)', mo_soll_none:'– keine –',
+    mo_soll_weeks:'Wochen', mo_soll_no_range:'Kein Zeitintervall gewählt.',
+    lbl_vac:'Urlaub', fte_vac_hint:'0% = Urlaub / Abwesenheit (rotes Kästchen)', lbl_absent:'Abwesend',
+    btn_labels:'Balkenwerte ausblenden',
+    lbl_label:'Beschriftung', ph_label:'Tooltip-Text…', hint_label:'Wird als Tooltip über dem Balken angezeigt.',
+    help_content: `
+      <div class="help-section"><h4>Projekteinstellungen</h4><p>Oben links den Projektnamen eingeben. Von/Bis-Datum wählen – damit wird der Zeitraum des Gantt-Diagramms festgelegt. Mit <b>◎ Heute</b> springt die Ansicht zur aktuellen Woche.</p></div>
+      <div class="help-section"><h4>Mitarbeiter</h4><ul>
+        <li>Mit <b>+ Mitarbeiter</b> eine neue Zeile anlegen.</li>
+        <li>Auf den Namen klicken → Bearbeitungsfenster öffnet sich (Name ändern oder Mitarbeiter löschen).</li>
+        <li>Im Gantt-Bereich auf eine leere Woche klicken/ziehen → Ressourcenbelegung eintragen (FTE %, PT/Woche, Std/Tag).</li>
+        <li><b>Abwesend</b>-Haken im Buchungsfenster setzen → alle Werte werden auf 0 gesetzt und gesperrt; die Wochen erscheinen rot (Abwesenheit/Urlaub).</li>
+        <li>Auf eine bestehende Belegung klicken → Detailansicht mit Bearbeiten/Löschen.</li>
+        <li>Auf die Gesamt-PT-Spalte klicken → Detailansicht aller Belegungsblöcke.</li>
+      </ul></div>
+      <div class="help-section"><h4>Phasen</h4><ul>
+        <li>Mit <b>+ Phase</b> eine neue Phase anlegen.</li>
+        <li>Im Gantt-Bereich auf eine leere Woche klicken/ziehen → Zeitraum der Phase zeichnen.</li>
+        <li>Auf den Namen oder den farbigen Balken links klicken → Bearbeitungsfenster (Name, Beschriftung, Farbe, Gruppe).</li>
+        <li>Klick auf einen bestehenden Phasenbalken im Gantt → Soll-PT eingeben.</li>
+      </ul></div>
+      <div class="help-section"><h4>Meilensteine</h4><ul>
+        <li>Mit <b>+ Meilenstein</b> einen neuen Meilenstein anlegen.</li>
+        <li>Im Gantt-Bereich auf eine Woche klicken → Meilenstein setzen (◆).</li>
+        <li>Auf den Namen oder den farbigen Balken klicken → Bearbeitungsfenster (Name, Beschriftung, Farbe, Löschen).</li>
+      </ul></div>
+      <div class="help-section"><h4>Beschriftung / Tooltip</h4><p>Im Bearbeitungsfenster von Phasen und Meilensteinen gibt es das mehrzeilige Feld <b>Beschriftung</b> (mind. 5 Zeilen, vertikal vergrößerbar). Der eingetragene Text wird als Tooltip angezeigt, wenn man mit der Maus über den Namen oder den Balken fährt. So lassen sich Zusatzinfos und Notizen hinterlegen, ohne den Namen zu verlängern.</p></div>
+      <div class="help-section"><h4>Gruppen</h4><ul>
+        <li>Mit <b>+ Gruppe</b> eine neue Gruppe anlegen.</li>
+        <li>Eine Phase per Drag & Drop (⠿) auf eine Gruppenzeile ziehen → Phase wird der Gruppe zugeordnet und eingerückt angezeigt.</li>
+        <li>Eine Phase auf eine alleinstehende Phase oder Meilenstein ziehen → Phase verlässt die Gruppe.</li>
+        <li>Im Gantt-Bereich zeigt die Gruppenzeile eine dünne schwarze Linie mit vertikalen Strichen am Anfang und Ende (MS-Project-Stil). Gruppen haben keine eigene Farbe.</li>
+        <li>Der Balken spannt sich automatisch über den Gesamtzeitraum aller enthaltenen Phasen.</li>
+      </ul></div>
+      <div class="help-section"><h4>Reihenfolge ändern</h4><p>Das Symbol ⠿ am linken Rand jeder Zeile per Drag & Drop verschieben. Mitarbeiter können nur unter sich umsortiert werden; Phasen, Gruppen und Meilensteine können frei gemischt werden.</p></div>
+      <div class="help-section"><h4>Zoom</h4><p>Mit den Knöpfen <b>−</b> und <b>+</b> oben rechts in der Toolbar die Spaltenbreite anpassen (9 Stufen: 30 %–200 %). Ab 100 % werden die Balkenwerte automatisch eingeblendet. Mit dem Knopf <b>Balkenwerte ausblenden</b> lassen sie sich unabhängig davon manuell ausschalten – der Knopf leuchtet blau, wenn die Werte gerade ausgeblendet sind. Klick auf die Prozentanzeige setzt den Zoom sofort auf 100 % zurück.</p></div>
+      <div class="help-section"><h4>Abschnitte ein-/ausblenden</h4><p>Klick auf die Abschnittsüberschrift <b>▼ MITARBEITER</b> oder <b>▼ PHASEN & MEILENSTEINE</b> klappt den jeweiligen Bereich zu (Pfeil wechselt auf ▶); erneuter Klick öffnet ihn wieder. Wenn der Mitarbeiterbereich zugeklappt ist, werden auch die Konfliktmarkierungen ausgeblendet – beim Aufklappen erscheinen sie wieder.</p></div>
+      <div class="help-section"><h4>Legende</h4><ul>
+        <li>Über <b>Legende</b> projektspezifische Farben anlegen: Farbe aus der Palette wählen, Namen eingeben, <b>Hinzufügen</b> klicken.</li>
+        <li>Bereits vergebene Farben sind durchgestrichen und nicht mehr wählbar.</li>
+        <li>Auf einen vorhandenen Legendeneintrag klicken → Eintrag erscheint unten zum Bearbeiten; nach Änderung erneut <b>Hinzufügen</b>.</li>
+        <li>Reihenfolge der Legendeneinträge per ⠿ verschieben – dieselbe Reihenfolge erscheint in allen Farbwählern.</li>
+      </ul></div>
+      <div class="help-section"><h4>Export & Import</h4><ul>
+        <li><b>↑ Export</b>: Speichert alle Daten als JSON-Datei. Dateiname wird vorgeschlagen (Zeitstempel + Projektname). Mit <b>📁 Ordner wählen</b> kann ein Speicherort ausgewählt werden.</li>
+        <li><b>↓ Import</b>: Lädt eine zuvor exportierte JSON-Datei wieder ein.</li>
+      </ul></div>
+      <div class="help-section"><h4>Konflikte</h4><p>Wochen, in denen ein Mitarbeiter mehr als 100 % verplant ist, werden in der Kopfzeile rot markiert und blinken. Sie werden ausgeblendet, wenn der Mitarbeiterbereich zugeklappt ist oder der Knopf <b>Balkenwerte ausblenden</b> aktiv ist.</p></div>
+    `,
+  },
+  en: {
+    lbl_from:'From', lbl_to:'To',
+    btn_today:'◎ Today',
+    btn_employee:'+ Employee', btn_phase:'+ Phase', btn_milestone:'+ Milestone',
+    btn_export:'↑ Export', btn_import:'↓ Import', btn_help:'📖 Guide',
+    ph_projname:'Project Name',
+    sec_employees:'EMPLOYEES', sec_phases:'PHASES & MILESTONES',
+    col_struct:'Structure & Name', col_total:'Total PT',
+    mo_fte_title:'Resource Allocation',
+    mo_fte_fte:'Utilization (FTE %)', mo_fte_pt:'Person Days / Week', mo_fte_h:'Hours / Workday',
+    mo_book_title:'Booking Details', mo_book_del:'Delete All',
+    mo_soll_title:'Target Person Days', mo_soll_lbl:'Target PT (total)',
+    mo_ph_title:'Edit Phase', mo_ph_del:'Delete Phase',
+    mo_ms_kw:'Calendar Week', mo_ms_del:'Delete', mo_ms_move:'Move',
+    mo_iv_title:'Edit Booking', mo_iv_from:'From (Week)', mo_iv_to:'To (Week)',
+    mo_mse_title:'Edit Milestone', mo_mse_del:'Delete Milestone',
+    mo_exp_title:'Export', mo_exp_fn:'Filename', mo_exp_comment:'Comment (optional)',
+    mo_exp_folder:'📁 Choose Folder…',
+    mo_help_title:'Guide',
+    lbl_name:'Name', lbl_color:'Color', lbl_group:'Group',
+    btn_cancel:'Cancel', btn_save:'Save', btn_close:'Close',
+    btn_ok:'OK', btn_import_confirm:'Import',
+    btn_group:'+ Group', btn_legend:'Legend', btn_add:'Add',
+    mo_grp_title:'Edit Group', mo_grp_del:'Delete Group',
+    legend_hint:'Add colors from the palette – used in all color pickers.',
+    legend_pick:'Choose color:', legend_name_ph:'Name…',
+    ph_empname:'Name', ph_phname:'Phase Name', ph_msname:'Milestone Name', ph_grpname:'Group Name',
+    tt_move:'Move', tt_emp_del:'Delete Employee', tt_emp_edit:'Edit Employee',
+    tt_ph_edit:'Edit Phase', tt_ph_name:'Edit Name & Color',
+    tt_ms_edit:'Edit Milestone', tt_ms_name:'Edit Color & Name',
+    tt_grp_edit:'Edit Group',
+    mo_emp_title:'Edit Employee', lbl_empname:'Name', btn_delete:'Delete',
+    lbl_empnote:'Note', ph_empnote:'Notes, comment…',
+    mo_book_empty:'No bookings', tt_book_edit:'Edit booking', tt_book_show:'Show bookings',
+    mo_soll_from:'From (Week)', mo_soll_to:'To (Week)', mo_soll_none:'– none –',
+    mo_soll_weeks:'weeks', mo_soll_no_range:'No date range selected.',
+    lbl_vac:'Vacation', fte_vac_hint:'0% = Vacation / Absence (red block)', lbl_absent:'Absent',
+    btn_labels:'Hide Bar Values',
+    lbl_label:'Label', ph_label:'Tooltip text…', hint_label:'Shown as tooltip on the bar.',
+    help_content: `
+      <div class="help-section"><h4>Project Settings</h4><p>Enter the project name in the top left. Choose From/To dates to define the Gantt timeline. Use <b>◎ Today</b> to jump to the current week.</p></div>
+      <div class="help-section"><h4>Employees</h4><ul>
+        <li>Click <b>+ Employee</b> to add a new row.</li>
+        <li>Click the employee name → edit modal opens (rename or delete).</li>
+        <li>Click or drag an empty week cell → create a booking (FTE %, PT/week, hours/day).</li>
+        <li>Check <b>Absent</b> in the booking dialog → all values are set to 0 and locked; the weeks appear red (absence/vacation).</li>
+        <li>Click an existing booking → detail view with edit/delete options.</li>
+        <li>Click the Total PT column → view all booking blocks.</li>
+      </ul></div>
+      <div class="help-section"><h4>Phases</h4><ul>
+        <li>Click <b>+ Phase</b> to add a phase.</li>
+        <li>Click or drag an empty week cell in the Gantt → draw the phase timespan.</li>
+        <li>Click the name or color bar → edit name, label, color, and group assignment.</li>
+        <li>Click an existing phase bar in the Gantt → enter target PT (person days).</li>
+      </ul></div>
+      <div class="help-section"><h4>Milestones</h4><ul>
+        <li>Click <b>+ Milestone</b> to add a new milestone.</li>
+        <li>Click a week cell in the Gantt → place the milestone (◆).</li>
+        <li>Click the name or color bar → edit name, label, color, or delete.</li>
+      </ul></div>
+      <div class="help-section"><h4>Label / Tooltip</h4><p>The <b>Label</b> field in the phase and milestone edit dialogs is a multi-line text area (at least 5 rows, vertically resizable). The text appears as a tooltip when hovering over the name or bar — useful for detailed notes without lengthening the name.</p></div>
+      <div class="help-section"><h4>Groups</h4><ul>
+        <li>Click <b>+ Group</b> to create a group.</li>
+        <li>Drag a phase (⠿) onto a group row → the phase is assigned to that group and displayed indented.</li>
+        <li>Drag a phase onto a standalone phase or milestone → the phase leaves the group.</li>
+        <li>In the Gantt area, the group row shows a thin black line with vertical ticks at each end (MS Project style). Groups have no color of their own.</li>
+        <li>The bar automatically spans the full date range of all member phases.</li>
+      </ul></div>
+      <div class="help-section"><h4>Reordering</h4><p>Drag the ⠿ handle on the left of any row. Employees sort among themselves; phases, groups, and milestones can be freely mixed.</p></div>
+      <div class="help-section"><h4>Zoom</h4><p>Use <b>−</b> and <b>+</b> in the top-right toolbar to adjust column width (9 steps: 30 %–200 %). At 100 %+ bar values show automatically. The <b>Hide Bar Values</b> button lets you turn them off manually — it lights up blue when values are hidden. Click the percentage label to instantly reset zoom to 100 %.</p></div>
+      <div class="help-section"><h4>Collapse Sections</h4><p>Click the <b>▼ EMPLOYEES</b> or <b>▼ PHASES & MILESTONES</b> header to collapse that section (arrow changes to ▶). Click again to expand. When the employee section is collapsed, conflict highlights (red pulsing weeks) are also hidden — they reappear when expanded.</p></div>
+      <div class="help-section"><h4>Legend</h4><ul>
+        <li>Open <b>Legend</b> to define project-specific colors: choose a swatch, enter a name, click <b>Add</b>.</li>
+        <li>Already-used swatches are crossed out and cannot be selected again.</li>
+        <li>Click an existing legend entry → it moves to the form below for editing; click <b>Add</b> to save changes.</li>
+        <li>Drag ⠿ to reorder legend entries — the same order appears in all color pickers.</li>
+      </ul></div>
+      <div class="help-section"><h4>Export & Import</h4><ul>
+        <li><b>↑ Export</b>: Saves all data as a JSON file. A filename (timestamp + project name) is suggested. Use <b>📁 Choose Folder</b> to pick a save location.</li>
+        <li><b>↓ Import</b>: Loads a previously exported JSON file.</li>
+      </ul></div>
+      <div class="help-section"><h4>Conflicts</h4><p>Weeks where an employee is booked over 100 % are highlighted in red and pulse. They are hidden when the employee section is collapsed or <b>Hide Bar Values</b> is active.</p></div>
+    `,
+  }
+};
+
+let uiLang = localStorage.getItem('gantt_lang') || 'de';
+
+function t(key) {
+  return (I18N[uiLang] || I18N.de)[key] || key;
+}
+
+function applyLang() {
+  // Update all [data-i18n] elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    const val = t(key);
+    if (val) el.textContent = val;
+  });
+  // Update placeholder inputs
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.id === 'lang' + uiLang.charAt(0).toUpperCase() + uiLang.slice(1));
+  });
+}
+
+function setLang(l) {
+  uiLang = l;
+  localStorage.setItem('gantt_lang', l);
+  applyLang();
+  saveAndRender();
+}
+
+function openHelpModal() {
+  document.getElementById('helpBody').innerHTML = t('help_content');
+  openModal('moHelp');
+}
+// 8 klar unterscheidbare helle Farben – schwarze Beschriftung gut lesbar
+const COLORS = [
+  '#90caf9', // Blau
+  '#a5d6a7', // Grün
+  '#ef9a9a', // Rot
+  '#ce93d8', // Violett
+  '#ffcc80', // Orange
+  '#80cbc4', // Türkis
+  '#f48fb1', // Magenta
+  '#b0bec5', // Blaugrau
+];
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let S = {
+  projectName: 'Mein Projekt',
+  projStartDate: '',   // YYYY-MM-DD
+  projEndDate:   '',   // YYYY-MM-DD
+  employees:  [],
+  phases:     [],      // each may have .groupId
+  milestones: [],
+  groups:     [],      // [{id, name, color}]
+  legend:     [],      // [{id, name, color}] – user-defined color palette
+  phMsOrder:  []       // combined order: {type:'phase'|'milestone'|'group', id}
+};
+
+// Derived
+let weeks = [];          // {index, year, isoWeek, month, monthYear, date}
+let todayWi = -1;        // index of today's week in weeks[]
+let conflictSet = new Set();
+let pendingImport = null;
+
+// UI state
+let ctx = {};
+let drag = null;         // interval creation drag
+let rowDrag = null;      // row reorder drag
+let pickedColor = COLORS[4];
+
+// ════════════════════════════════════════════
+// WEEK / DATE UTILITIES
+// ════════════════════════════════════════════
+/** Monday of an ISO week */
+function isoMonday(year, week) {
+  const jan4 = new Date(year, 0, 4);
+  const dow   = (jan4.getDay() + 6) % 7;
+  const w1Mon = new Date(jan4.getTime() - dow * 864e5);
+  return new Date(w1Mon.getTime() + (week - 1) * 7 * 864e5);
+}
+
+/** ISO {year, week} for a Date */
+function toIso(date) {
+  const d  = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dw = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dw);
+  const y1 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return { year: d.getUTCFullYear(), week: Math.ceil(((d - y1) / 864e5 + 1) / 7) };
+}
+
+function lastWeekOfYear(yr) {
+  return toIso(new Date(yr, 11, 28)).week;
+}
+
+/** Parse "YYYY-MM-DD" → Date (local) */
+function parseDate(s) {
+  if (!s) return null;
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Format Date → "YYYY-MM-DD" */
+function fmtDate(d) {
+  const y = d.getFullYear(), m = d.getMonth()+1, dd = d.getDate();
+  return `${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+}
+
+/** Monday of the week that contains a Date */
+function mondayOf(date) {
+  const d   = new Date(date);
+  const dow = (d.getDay() + 6) % 7;   // 0=Mon
+  d.setDate(d.getDate() - dow);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function buildWeeks() {
+  weeks = [];
+  todayWi = -1;
+
+  let startDate = parseDate(S.projStartDate);
+  let endDate   = parseDate(S.projEndDate);
+
+  // Fallbacks
+  if (!startDate) {
+    startDate = mondayOf(new Date());   // this Monday
+    S.projStartDate = fmtDate(startDate);
+  }
+  if (!endDate || endDate <= startDate) {
+    endDate = new Date(startDate);
+    endDate.setFullYear(endDate.getFullYear() + 1);
+    S.projEndDate = fmtDate(endDate);
+  }
+
+  const endMonday   = mondayOf(endDate);
+  const todayMonday = mondayOf(new Date());
+
+  let cur = mondayOf(startDate);
+  while (cur <= endMonday) {
+    const iso = toIso(cur);
+    const wi  = weeks.length;
+    weeks.push({
+      index:     wi,
+      year:      iso.year,
+      isoWeek:   iso.week,
+      month:     cur.getMonth(),
+      monthYear: cur.getFullYear(),
+      date:      new Date(cur)
+    });
+    if (+cur === +todayMonday) todayWi = wi;
+    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 7);
+  }
+
+  // Sync date picker hidden inputs + European display labels
+  document.getElementById('projStart').value = S.projStartDate;
+  document.getElementById('projEnd').value   = S.projEndDate;
+  const sl = document.getElementById('projStartLbl');
+  const el = document.getElementById('projEndLbl');
+  if (sl) sl.textContent = toEuroDate(S.projStartDate) || 'TT.MM.JJJJ';
+  if (el) el.textContent = toEuroDate(S.projEndDate)   || 'TT.MM.JJJJ';
+}
+
+function wkLbl(w) { return `W${w.isoWeek}/${w.year}`; }
+
+/** Format ISO "YYYY-MM-DD" → European "DD.MM.YYYY" */
+function toEuroDate(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  if (!y||!m||!d) return '';
+  return `${d}.${m}.${y}`;
+}
+
+// ════════════════════════════════════════════
+// UID
+// ════════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ════════════════════════════════════════════
+// LEGEND / COLOR PALETTE
+// ════════════════════════════════════════════
+// Fixed preset palette – only available in legend modal for selection
+const PRESET_COLORS = [
+  {name:'Blau',        color:'#90caf9'},
+  {name:'Hellblau',    color:'#81d4fa'},
+  {name:'Cyan',        color:'#80deea'},
+  {name:'Türkis',      color:'#80cbc4'},
+  {name:'Grün',        color:'#a5d6a7'},
+  {name:'Hellgrün',    color:'#c5e1a5'},
+  {name:'Gelb',        color:'#fff176'},
+  {name:'Amber',       color:'#ffe082'},
+  {name:'Orange',      color:'#ffcc80'},
+  {name:'Lachs',       color:'#ffab91'},
+  {name:'Rot',         color:'#ef9a9a'},
+  {name:'Magenta',     color:'#f48fb1'},
+  {name:'Violett',     color:'#ce93d8'},
+  {name:'Tiefviolett', color:'#b39ddb'},
+  {name:'Blaugrau',    color:'#b0bec5'},
+  {name:'Braun',       color:'#bcaaa4'},
+];
+
+let legendPickedColor = PRESET_COLORS[0].color; // selected in legend modal
+
+function getLegendColors() {
+  if (!S.legend) S.legend = [];
+  return S.legend.map(x => x.color);
+}
+
+function getLegendEntries() {
+  if (!S.legend) S.legend = [];
+  return S.legend;
+}
+
+// ════════════════════════════════════════════
+// COLOR PICKER
+// ════════════════════════════════════════════
+function buildAnyColorGrid(gridId, onclickFn) {
+  const entries = getLegendEntries();
+  const el = document.getElementById(gridId);
+  if (!el) return;
+  if (entries.length === 0) {
+    el.innerHTML = `<p style="font-size:11px;color:#aaa;padding:4px 0">
+      ${uiLang==='en'?'No legend colors defined yet – open Legend to add colors.':'Noch keine Legendenfarben definiert – öffne die Legende, um Farben hinzuzufügen.'}</p>`;
+    el.style.display = 'block';
+    el.style.gridTemplateColumns = '';
+    return;
+  }
+  el.style.display = 'grid';
+  el.style.gridTemplateColumns = '1fr 1fr';
+  el.innerHTML = entries.map(e =>
+    `<div class="legend-csw-row${e.color===pickedColor?' active':''}"
+          data-c="${e.color}" onclick="${onclickFn}('${e.color}')">
+       <div class="csw-dot" style="background:${e.color}"></div>
+       <span class="csw-lbl">${esc(e.name)}</span>
+     </div>`).join('');
+}
+
+function buildColorGrid() { buildAnyColorGrid('colorGrid', 'pickColor'); }
+function buildMsColorGrid(){ buildAnyColorGrid('msColorGrid','pickColor'); }
+function buildGrpColorGrid(){ buildAnyColorGrid('grpColorGrid','pickColor'); }
+
+function pickColor(c) {
+  pickedColor = c;
+  document.querySelectorAll('.csw, .legend-csw-row').forEach(el =>
+    el.classList.toggle('active', el.dataset.c === c));
+}
+
+// ════════════════════════════════════════════
+// INTERVAL LOGIC
+// ════════════════════════════════════════════
+function mergeIvs(ivs) {
+  if (!ivs.length) return [];
+  const s = [...ivs].sort((a,b) => a.startWeekIndex - b.startWeekIndex);
+  const r = [{...s[0]}];
+  for (let i = 1; i < s.length; i++) {
+    const last = r[r.length-1], cur = s[i];
+    if (cur.startWeekIndex <= last.endWeekIndex + 1 && cur.fte === last.fte)
+      last.endWeekIndex = Math.max(last.endWeekIndex, cur.endWeekIndex);
+    else r.push({...cur});
+  }
+  return r;
+}
+
+function addIv(emp, iv) {
+  const {startWeekIndex:s, endWeekIndex:e} = iv;
+  const kept = [];
+  for (const x of (emp.intervals || [])) {
+    if (x.endWeekIndex < s || x.startWeekIndex > e) { kept.push(x); continue; }
+    if (x.startWeekIndex < s) kept.push({...x, endWeekIndex: s - 1});
+    if (x.endWeekIndex   > e) kept.push({...x, startWeekIndex: e + 1});
+  }
+  kept.push(iv);
+  emp.intervals = mergeIvs(kept);
+}
+
+function removeWk(emp, wi) {
+  const out = [];
+  for (const iv of (emp.intervals || [])) {
+    if (iv.startWeekIndex > wi || iv.endWeekIndex < wi) { out.push(iv); continue; }
+    if (iv.startWeekIndex < wi) out.push({...iv, endWeekIndex: wi - 1});
+    if (iv.endWeekIndex   > wi) out.push({...iv, startWeekIndex: wi + 1});
+  }
+  emp.intervals = out;
+}
+
+function bookingAt(emp, wi) {
+  return (emp.intervals || []).find(iv => iv.startWeekIndex <= wi && iv.endWeekIndex >= wi) || null;
+}
+
+function chainOf(emp, wi) {
+  const seed = bookingAt(emp, wi);
+  if (!seed) return [];
+  const chain = [seed];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const iv of (emp.intervals || [])) {
+      if (chain.includes(iv)) continue;
+      if (chain.some(c => c.endWeekIndex+1===iv.startWeekIndex || iv.endWeekIndex+1===c.startWeekIndex)) {
+        chain.push(iv); changed = true;
+      }
+    }
+  }
+  return chain.sort((a,b) => a.startWeekIndex - b.startWeekIndex);
+}
+
+function empTotalPT(emp) {
+  return (emp.intervals||[]).reduce((s,iv) =>
+    s + (iv.fte/100)*5*(iv.endWeekIndex - iv.startWeekIndex + 1), 0);
+}
+
+function phWeeks(ph) {
+  if (ph.startWeekIndex == null || ph.endWeekIndex == null) return 0;
+  return ph.endWeekIndex - ph.startWeekIndex + 1;
+}
+
+function phWeeklyPT(ph) {
+  const w = phWeeks(ph);
+  return w ? (ph.sollPT || 0) / w : 0;
+}
+
+// ════════════════════════════════════════════
+// CONFLICT DETECTION
+// ════════════════════════════════════════════
+function computeConflicts() {
+  conflictSet.clear();
+  for (let i = 0; i < weeks.length; i++) {
+    let supply = 0, demand = 0;
+    for (const emp of S.employees)
+      for (const iv of (emp.intervals||[]))
+        if (iv.startWeekIndex <= i && iv.endWeekIndex >= i)
+          supply += (iv.fte/100)*5;
+    for (const ph of S.phases)
+      if (ph.startWeekIndex != null && ph.endWeekIndex != null &&
+          ph.startWeekIndex <= i && ph.endWeekIndex >= i)
+        demand += phWeeklyPT(ph);
+    if (demand > supply + 0.001) conflictSet.add(i);
+  }
+}
+
+// ════════════════════════════════════════════
+// COMBINED PHASE + MILESTONE ORDERING
+// ════════════════════════════════════════════
+function getPhMsOrder() {
+  if (!S.phMsOrder) S.phMsOrder = [];
+  if (!S.groups)    S.groups    = [];
+  // Auto-append new items not yet in order list
+  const inOrder = new Set(S.phMsOrder.map(x => x.id));
+  for (const g  of S.groups)    if (!inOrder.has(g.id))  { S.phMsOrder.push({type:'group',     id:g.id});  inOrder.add(g.id); }
+  for (const ph of S.phases)    if (!inOrder.has(ph.id)) { S.phMsOrder.push({type:'phase',     id:ph.id}); inOrder.add(ph.id); }
+  for (const ms of S.milestones)if (!inOrder.has(ms.id)) { S.phMsOrder.push({type:'milestone', id:ms.id}); inOrder.add(ms.id); }
+  // Remove deleted
+  const valid = new Set([
+    ...S.groups.map(x=>x.id),
+    ...S.phases.map(x=>x.id),
+    ...S.milestones.map(x=>x.id)
+  ]);
+  S.phMsOrder = S.phMsOrder.filter(x => valid.has(x.id));
+  return S.phMsOrder;
+}
+
+// ════════════════════════════════════════════
+// RENDERING
+// ════════════════════════════════════════════
+function render() {
+  renderHead();
+  renderBody();
+  computeConflicts();
+  applyConflicts();
+  document.getElementById('go').classList.toggle('emp-hidden', !!secCollapsed.emp);
+}
+
+/* ── HEAD ── */
+function renderHead() {
+  // Build month groups
+  const mgs = [];
+  let mg = null;
+  for (const w of weeks) {
+    const k = `${w.monthYear}-${w.month}`;
+    if (!mg || mg.k !== k) { mg = {k, label:`${MN[w.month]} ${String(w.monthYear).slice(2)}`, n:0}; mgs.push(mg); }
+    mg.n++;
+  }
+
+  // Row 1: sticky name/pt + month headers
+  let r1 = '<tr>';
+  r1 += `<th class="sc sc-n th-mo-hdr" rowspan="2">${t('col_struct')}</th>`;
+  r1 += `<th class="sc sc-p th-mo-hdr" rowspan="2" style="text-align:center">${t('col_total')}</th>`;
+  for (const g of mgs)
+    r1 += `<th class="th-mo" colspan="${g.n}">${g.label}</th>`;
+  r1 += '</tr>';
+
+  // Row 2: week numbers
+  let r2 = '<tr>';
+  for (const w of weeks) {
+    const msClass  = (w.index===0 || weeks[w.index-1].month!==w.month || weeks[w.index-1].monthYear!==w.monthYear) ? ' mo-s' : '';
+    const todayCls = (w.index === todayWi) ? ' today' : '';
+    r2 += `<th id="wh${w.index}" class="th-wk${msClass}${todayCls}" data-wi="${w.index}" title="${wkLbl(w)}\n${fmtDate(w.date)}">W${w.isoWeek}</th>`;
+  }
+  r2 += '</tr>';
+
+  document.getElementById('gHead').innerHTML = r1 + r2;
+
+  // Attach conflict tooltip listeners
+  document.querySelectorAll('.th-wk').forEach(th => {
+    th.addEventListener('mouseenter', e => {
+      const wi = +th.dataset.wi;
+      if (!conflictSet.has(wi)) return;
+      let sup=0, dem=0;
+      for (const emp of S.employees)
+        for (const iv of (emp.intervals||[]))
+          if (iv.startWeekIndex<=wi && iv.endWeekIndex>=wi) sup+=(iv.fte/100)*5;
+      for (const ph of S.phases)
+        if (ph.startWeekIndex!=null&&ph.endWeekIndex!=null&&ph.startWeekIndex<=wi&&ph.endWeekIndex>=wi)
+          dem+=phWeeklyPT(ph);
+      showTip(e, `Kapazitätskonflikt ${wkLbl(weeks[wi])}\nAngebot:   ${sup.toFixed(1)} PT\nNachfrage: ${dem.toFixed(1)} PT`);
+    });
+    th.addEventListener('mouseleave', hideTip);
+    th.addEventListener('mousemove', moveTip);
+  });
+}
+
+function applyConflicts() {
+  document.querySelectorAll('.th-wk').forEach(th => {
+    th.classList.toggle('conflict', conflictSet.has(+th.dataset.wi));
+  });
+}
+
+/* ── BODY ── */
+function renderBody() {
+  let h = '';
+  h += secRow(t('sec_employees'), 'emp');
+  for (const emp of S.employees) h += empRow(emp);
+  h += secRow(t('sec_phases'), 'ph');
+  // Render combined order; grouped phases render directly after their group header
+  const order = getPhMsOrder();
+  const renderedPhIds  = new Set();
+  const renderedMsIds  = new Set();
+  for (const item of order) {
+    if (item.type === 'group') {
+      const grp = S.groups.find(x => x.id === item.id);
+      if (!grp) continue;
+      h += groupRow(grp);
+      // Render all member phases and milestones (in phMsOrder sequence) directly below
+      for (const sub of order) {
+        if (sub.type === 'phase') {
+          const ph = S.phases.find(x => x.id === sub.id);
+          if (ph && ph.groupId === grp.id && !renderedPhIds.has(ph.id)) {
+            h += phRow(ph, grp.id);
+            renderedPhIds.add(ph.id);
+          }
+        } else if (sub.type === 'milestone') {
+          const ms = S.milestones.find(x => x.id === sub.id);
+          if (ms && ms.groupId === grp.id && !renderedMsIds.has(ms.id)) {
+            h += msRow(ms, grp.id);
+            renderedMsIds.add(ms.id);
+          }
+        }
+      }
+    } else if (item.type === 'phase') {
+      const ph = S.phases.find(x => x.id === item.id);
+      if (ph && !renderedPhIds.has(ph.id)) {
+        // Only render standalone (ungrouped) phases here
+        if (!ph.groupId) {
+          h += phRow(ph, null);
+          renderedPhIds.add(ph.id);
+        }
+      }
+    } else if (item.type === 'milestone') {
+      const ms = S.milestones.find(x => x.id === item.id);
+      if (ms && !renderedMsIds.has(ms.id)) {
+        // Only render standalone (ungrouped) milestones here
+        if (!ms.groupId) {
+          h += msRow(ms, null);
+          renderedMsIds.add(ms.id);
+        }
+      }
+    }
+  }
+  const gb = document.getElementById('gBody');
+  gb.innerHTML = h;
+  // Re-apply collapse state (innerHTML wipes class)
+  gb.classList.toggle('hide-emp', !!secCollapsed.emp);
+  gb.classList.toggle('hide-ph',  !!secCollapsed.ph);
+
+  // (name editing now via modals, not inline textareas)
+
+  // (no textareas to auto-resize)
+  if (false) document.querySelectorAll('.rn-in').forEach(ta => {
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+    ta.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = this.scrollHeight + 'px';
+    });
+  });
+
+  // Grab handles
+  document.querySelectorAll('[data-ghid]').forEach(gh => {
+    gh.addEventListener('mousedown', e => startRowDrag(e, gh));
+  });
+}
+
+function groupRow(grp) {
+  // Groups have no color – bar is a thin black MS-Project-style line
+  const phMembers = S.phases.filter(p => p.groupId === grp.id && p.startWeekIndex != null && p.endWeekIndex != null);
+  const msMembers = S.milestones.filter(m => m.groupId === grp.id && m.weekIndex != null);
+  const allMins = [...phMembers.map(p => p.startWeekIndex), ...msMembers.map(m => m.weekIndex)];
+  const allMaxs = [...phMembers.map(p => p.endWeekIndex),   ...msMembers.map(m => m.weekIndex)];
+  const minW = allMins.length ? Math.min(...allMins) : null;
+  const maxW = allMaxs.length ? Math.max(...allMaxs) : null;
+  let r = `<tr class="tr-grp" data-rt="group" data-rid="${grp.id}">`;
+  r += `<td class="sc sc-n"><div class="rni" style="font-weight:700;font-size:12px">
+    <span class="gh" data-ghid="${grp.id}" data-ghtype="group" title="${t('tt_move')}">⠿</span>
+    <div class="ph-bar" style="background:#607d8b;cursor:pointer" title="${t('tt_grp_edit')}"
+         onclick="openGroupModal('${grp.id}')"></div>
+    <span class="rn-show" onclick="openGroupModal('${grp.id}')" title="${t('tt_grp_edit')}">${esc(grp.name)||`<span style="color:#aaa;text-transform:none;font-weight:400">${t('ph_grpname')}</span>`}</span>
+  </div></td>`;
+  r += `<td class="sc sc-p nd"></td>`;
+  for (const w of weeks) {
+    const i  = w.index;
+    const mc = (i===0||weeks[i-1].month!==w.month||weeks[i-1].monthYear!==w.monthYear)?' mo-s':'';
+    const tc = (i===todayWi)?' today-col':'';
+    if (minW != null && i >= minW && i <= maxW) {
+      const cls = (i===minW && i===maxW)?'se':i===minW?'s':i===maxW?'e':'m';
+      r += `<td class="wc${mc}${tc}"><div class="grp-b ${cls}"></div></td>`;
+    } else {
+      r += `<td class="wc${mc}${tc}"></td>`;
+    }
+  }
+  return r + '</tr>';
+}
+
+let secCollapsed = { emp: false, ph: false };
+let showLabels = true;
+
+// ── ZOOM ──────────────────────────────────────
+const ZOOM_STEPS = [30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200];
+const BASE_WK_W  = 34; // px at 100%
+let zoomLevel = 100;   // percent
+
+function applyZoom() {
+  const w = Math.round(BASE_WK_W * zoomLevel / 100);
+  document.documentElement.style.setProperty('--wk-w', w + 'px');
+  document.getElementById('zoomLbl').textContent = zoomLevel + '%';
+  // Auto-show/hide labels based on zoom; manual toggle further overrides
+  const labelsOn = showLabels && zoomLevel >= 100;
+  document.getElementById('go').classList.toggle('hide-labels', !labelsOn);
+  document.getElementById('btnLabels').classList.toggle('active', !showLabels);
+}
+
+function zoomIn() {
+  const next = ZOOM_STEPS.find(s => s > zoomLevel);
+  if (next) { zoomLevel = next; applyZoom(); }
+}
+
+function zoomOut() {
+  const prev = [...ZOOM_STEPS].reverse().find(s => s < zoomLevel);
+  if (prev) { zoomLevel = prev; applyZoom(); }
+}
+
+function zoomReset() {
+  zoomLevel = 100;
+  applyZoom();
+}
+
+function zoomFit() {
+  if (!weeks.length) return;
+  const go = document.getElementById('go');
+  const scN = go.querySelector('.sc-n');
+  const scP = go.querySelector('.sc-p');
+  const stickyW = (scN ? scN.offsetWidth : 360) + (scP ? scP.offsetWidth : 60);
+  const available = go.clientWidth - stickyW;
+  if (available < 10) return;
+  const wkW = Math.max(1, Math.floor(available / weeks.length));
+  // Set exact pixel width directly — avoids double-rounding from applyZoom()
+  document.documentElement.style.setProperty('--wk-w', wkW + 'px');
+  // Compute percentage from actual pixel value and update everything
+  zoomLevel = Math.round(wkW / BASE_WK_W * 100);
+  document.getElementById('zoomLbl').textContent = zoomLevel + '%';
+  const labelsOn = showLabels && zoomLevel >= 100;
+  document.getElementById('go').classList.toggle('hide-labels', !labelsOn);
+  document.getElementById('btnLabels').classList.toggle('active', !showLabels);
+}
+
+function toggleSection(type) {
+  secCollapsed[type] = !secCollapsed[type];
+  const gb = document.getElementById('gBody');
+  if (type === 'emp') {
+    gb.classList.toggle('hide-emp', secCollapsed.emp);
+    document.getElementById('go').classList.toggle('emp-hidden', secCollapsed.emp);
+  }
+  if (type === 'ph')  gb.classList.toggle('hide-ph',  secCollapsed.ph);
+  // Re-render secRows to update arrow
+  saveAndRender();
+}
+
+function toggleLabels() {
+  showLabels = !showLabels;
+  applyZoom(); // handles combined zoom + manual toggle logic
+}
+
+function secRow(title, type) {
+  const arrow = secCollapsed[type] ? '▶' : '▼';
+  let r = `<tr class="tr-sec" onclick="toggleSection('${type}')"><td class="sc sc-n" colspan="2" style="z-index:8">${arrow} ${title}</td>`;
+  for (const w of weeks) {
+    const mc = (w.index===0||weeks[w.index-1].month!==w.month||weeks[w.index-1].monthYear!==w.monthYear)?' mo-s':'';
+    r += `<td class="wc${mc}"></td>`;
+  }
+  return r + '</tr>';
+}
+
+function empRow(emp) {
+  const pt  = empTotalPT(emp);
+  const ptL = pt > 0 ? `${pt.toFixed(1)} PT` : '—';
+  const hasIv = (emp.intervals||[]).length > 0;
+  let r = `<tr class="tr-d" data-rt="employee" data-rid="${emp.id}">`;
+  r += `<td class="sc sc-n"><div class="rni">
+    <span class="gh" data-ghid="${emp.id}" data-ghtype="employee" title="${t('tt_move')}">⠿</span>
+    <span class="rn-show" onclick="openEmpModal('${emp.id}')" title="${emp.note ? esc(emp.note) : t('tt_emp_edit')}">${esc(emp.name)||`<span style="color:#aaa">${t('ph_empname')}</span>`}${emp.note?'<span style="font-size:9px;color:#1565c0;margin-left:4px">ℹ</span>':''}</span>
+  </div></td>`;
+  r += `<td class="sc sc-p${hasIv?'':' nd'}" onclick="${hasIv?`openBookModal('${emp.id}')`:''}"
+         title="${hasIv?t('tt_book_show'):''}">${ptL}</td>`;
+  for (const w of weeks) {
+    const i   = w.index;
+    const mc  = (i===0||weeks[i-1].month!==w.month||weeks[i-1].monthYear!==w.monthYear)?' mo-s':'';
+    const tc  = (i===todayWi)?' today-col':'';
+    const iv  = bookingAt(emp, i);
+    if (iv) {
+      const isS = iv.startWeekIndex===i, isE = iv.endWeekIndex===i;
+      const cls = isS&&isE?'se':isS?'s':isE?'e':'m';
+      const ptW = (iv.fte/100)*5;
+      const isVac = iv.fte === 0;
+      const ptStr = ptW%1===0 ? ptW.toFixed(0) : ptW.toFixed(1);
+      const lbl = isVac ? '' : `<span class="bb-lbl">${ptStr}</span>`;
+      r += `<td class="wc${mc}${tc}" data-wi="${i}" style="cursor:pointer">
+        <div class="bb ${cls}${isVac?' bb-vac':''}" style="${isVac?'':'background:#90caf9'}">${lbl}</div></td>`;
+    } else {
+      r += `<td class="wc${mc}${tc}" data-wi="${i}"></td>`;
+    }
+  }
+  return r + '</tr>';
+}
+
+function phRow(ph, inGroupId) {
+  const sollL = ph.sollPT > 0 ? `${ph.sollPT} PT` : '—';
+  const color = ph.color || getLegendColors()[4] || '#90caf9';
+  const childCls = inGroupId ? ' tr-grp-child' : '';
+  let r = `<tr class="tr-d${childCls}" data-rt="phase" data-rid="${ph.id}">`;
+  r += `<td class="sc sc-n"><div class="rni">
+    <span class="gh" data-ghid="${ph.id}" data-ghtype="phase" title="${t('tt_move')}">⠿</span>
+    <div class="ph-bar" style="background:${color};cursor:pointer" title="${t('tt_ph_edit')}"
+         onclick="openPhaseModal('${ph.id}')"></div>
+    <span class="rn-show" onclick="openPhaseModal('${ph.id}')" title="${ph.label ? esc(ph.label) : t('tt_ph_edit')}">${esc(ph.name)||`<span style="color:#aaa">${t('ph_phname')}</span>`}</span>
+  </div></td>`;
+  r += `<td class="sc sc-p" onclick="openSollPTModal('${ph.id}')" title="Soll-PT bearbeiten">${sollL}</td>`;
+  const phTitle = ph.label ? ` title="${esc(ph.label)}"` : '';
+  for (const w of weeks) {
+    const i   = w.index;
+    const mc  = (i===0||weeks[i-1].month!==w.month||weeks[i-1].monthYear!==w.monthYear)?' mo-s':'';
+    const tc  = (i===todayWi)?' today-col':'';
+    const inP = ph.startWeekIndex!=null && ph.endWeekIndex!=null &&
+                ph.startWeekIndex<=i && ph.endWeekIndex>=i;
+    if (inP) {
+      const isS = ph.startWeekIndex===i, isE = ph.endWeekIndex===i;
+      const cls = isS&&isE?'se':isS?'s':isE?'e':'m';
+      const wpt = phWeeklyPT(ph);
+      const lbl = wpt>0 ? `<span class="bb-lbl">${wpt.toFixed(1)}</span>` : '';
+      r += `<td class="wc${mc}${tc}" data-wi="${i}" style="cursor:pointer"${phTitle}>
+        <div class="bb ${cls}" style="background:${color}">${lbl}</div></td>`;
+    } else {
+      r += `<td class="wc${mc}${tc}" data-wi="${i}"></td>`;
+    }
+  }
+  return r + '</tr>';
+}
+
+function msRow(ms, inGroupId) {
+  const placed = ms.weekIndex != null;
+  const msColor = ms.color || '#e91e63';
+  const grpCls = inGroupId ? ' tr-grp-child' : '';
+  let r = `<tr class="tr-d${grpCls}" data-rt="milestone" data-rid="${ms.id}">`;
+  r += `<td class="sc sc-n"><div class="rni">
+    <span class="gh" data-ghid="${ms.id}" data-ghtype="milestone" title="${t('tt_move')}">⠿</span>
+    <div class="ph-bar" style="background:${msColor}" title="${t('tt_ms_edit')}"
+         onclick="openMsEditModal('${ms.id}')"></div>
+    <span class="rn-show" onclick="openMsEditModal('${ms.id}')" title="${ms.label ? esc(ms.label) : t('tt_ms_edit')}">${esc(ms.name)||`<span style="color:#aaa">${t('ph_msname')}</span>`}</span>
+  </div></td>`;
+  r += `<td class="sc sc-p nd" style="color:${msColor};font-size:28px;cursor:default;line-height:1">${placed?'◆':'◇'}</td>`;
+  for (const w of weeks) {
+    const i   = w.index;
+    const mc  = (i===0||weeks[i-1].month!==w.month||weeks[i-1].monthYear!==w.monthYear)?' mo-s':'';
+    const tc  = (i===todayWi)?' today-col':'';
+    const here = ms.weekIndex === i;
+    const msTitle = (here && ms.label) ? ` title="${esc(ms.label)}"` : '';
+    r += `<td class="wc${mc}${tc}" data-wi="${i}" style="cursor:pointer"${msTitle}>
+      ${here?`<div class="ms-d" style="color:${msColor}">◆</div>`:''}
+    </td>`;
+  }
+  return r + '</tr>';
+}
+
+// ════════════════════════════════════════════
+// CELL INTERACTION (event delegation)
+// ════════════════════════════════════════════
+const ganttOuter = document.getElementById('go');
+
+ganttOuter.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  const td = e.target.closest('[data-wi]');
+  if (!td) return;
+  const tr = td.closest('[data-rt]');
+  if (!tr) return;
+  const rt  = tr.dataset.rt;
+  const rid = tr.dataset.rid;
+  const wi  = +td.dataset.wi;
+
+  // Ctrl+Click → delete/split
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    handleCtrlClick(rt, rid, wi);
+    return;
+  }
+
+  if (rt === 'milestone') {
+    e.preventDefault();
+    handleMsClick(rid, wi);
+    return;
+  }
+
+  // Start drag
+  e.preventDefault();
+  drag = { rt, rid, s: wi, e: wi };
+  applyDP();
+});
+
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const td = el?.closest('[data-wi]');
+  const tr = td?.closest('[data-rt]');
+  if (tr && tr.dataset.rid === drag.rid) {
+    const wi = +td.dataset.wi;
+    if (wi !== drag.e) { drag.e = wi; applyDP(); }
+  }
+});
+
+document.addEventListener('mouseup', e => {
+  if (!drag) return;
+  const { rt, rid, s, e: en } = drag;
+  drag = null;
+  clearDP();
+  const lo = Math.min(s, en), hi = Math.max(s, en);
+
+  if (rt === 'employee') {
+    const emp = S.employees.find(x => x.id === rid);
+    if (!emp) return;
+    // Single-cell click on a booked cell → booking detail modal
+    if (lo === hi && bookingAt(emp, lo)) {
+      openBookModal(rid, lo);
+      return;
+    }
+    ctx = { rt, rid, lo, hi };
+    setAbwesend(false);
+    syncFTE(100);
+    openModal('moFTE');
+  } else if (rt === 'phase') {
+    const ph = S.phases.find(x => x.id === rid);
+    if (!ph) return;
+    // Single-cell click on existing phase block → Soll-PT modal
+    if (lo===hi && ph.startWeekIndex!=null && ph.endWeekIndex!=null &&
+        ph.startWeekIndex<=lo && ph.endWeekIndex>=lo) {
+      openSollPTModal(rid);
+      return;
+    }
+    ph.startWeekIndex = lo;
+    ph.endWeekIndex   = hi;
+    saveAndRender();
+    openSollPTModal(rid);
+  }
+});
+
+function applyDP() {
+  clearDP();
+  if (!drag) return;
+  const lo = Math.min(drag.s, drag.e), hi = Math.max(drag.s, drag.e);
+  const cls = drag.rt === 'phase' ? 'pdp' : 'dp';
+  const tr  = document.querySelector(`tr[data-rid="${drag.rid}"]`);
+  if (!tr) return;
+  tr.querySelectorAll('[data-wi]').forEach(td => {
+    const wi = +td.dataset.wi;
+    if (wi >= lo && wi <= hi) td.classList.add(cls);
+  });
+}
+
+function clearDP() {
+  document.querySelectorAll('.dp,.pdp').forEach(el => el.classList.remove('dp','pdp'));
+}
+
+function handleCtrlClick(rt, rid, wi) {
+  if (rt === 'employee') {
+    const emp = S.employees.find(x => x.id === rid);
+    if (emp && bookingAt(emp, wi)) { removeWk(emp, wi); saveAndRender(); }
+  } else if (rt === 'milestone') {
+    const ms = S.milestones.find(x => x.id === rid);
+    if (ms) { ms.weekIndex = null; saveAndRender(); }
+  } else if (rt === 'phase') {
+    const ph = S.phases.find(x => x.id === rid);
+    if (ph && ph.startWeekIndex!=null && ph.endWeekIndex!=null &&
+        ph.startWeekIndex<=wi && ph.endWeekIndex>=wi) {
+      ph.startWeekIndex = null; ph.endWeekIndex = null;
+      saveAndRender();
+    }
+  }
+}
+
+function handleMsClick(rid, wi) {
+  const ms = S.milestones.find(x => x.id === rid);
+  if (!ms) return;
+  if (ms.weekIndex === wi) { openMsModal(rid, true); return; }
+  if (ms.weekIndex != null) {
+    ctx = { msId: rid };
+    document.getElementById('moMsTitle').textContent = 'Meilenstein verschieben';
+    document.getElementById('moMsText').textContent  = `„${ms.name}" ist in ${wkLbl(weeks[ms.weekIndex])}. Verschieben nach:`;
+    populateMsSel(wi);
+    openModal('moMs');
+  } else {
+    ms.weekIndex = wi;
+    saveAndRender();
+  }
+}
+
+// ════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  const open = [...document.querySelectorAll('.mo:not(.hidden)')];
+  if (!open.length) return;
+  const mo = open[open.length - 1];
+  if (e.key === 'Escape') { closeModal(mo.id); return; }
+  if (e.key === 'Enter') {
+    const ok = mo.querySelector('.b-ok');
+    if (ok) { e.preventDefault(); ok.click(); }
+  }
+});
+
+// ════════════════════════════════════════════
+// FTE MODAL
+// ════════════════════════════════════════════
+const iFTE   = document.getElementById('iFTE');
+const iPT    = document.getElementById('iPT');
+const iH     = document.getElementById('iH');
+const chkAbw = document.getElementById('chkAbw');
+let fteLock = false;
+
+function setAbwesend(abw) {
+  chkAbw.checked = abw;
+  iFTE.disabled = iPT.disabled = iH.disabled = abw;
+  if (abw) syncFTE(0);
+}
+
+chkAbw.addEventListener('change', () => {
+  if (chkAbw.checked) { syncFTE(0); iFTE.disabled = iPT.disabled = iH.disabled = true; }
+  else                { iFTE.disabled = iPT.disabled = iH.disabled = false; syncFTE(100); }
+});
+
+function syncFTE(fte) {
+  fteLock = true;
+  iFTE.value = +fte.toFixed(1);
+  iPT.value  = ((fte/100)*5).toFixed(1);
+  iH.value   = ((fte/100)*8).toFixed(1);
+  document.getElementById('fteHint').textContent =
+    fte === 0 ? '' : `${(fte).toFixed(0)}% FTE = ${((fte/100)*5).toFixed(1)} PT/Woche = ${((fte/100)*8).toFixed(1)} Std/Tag`;
+  document.getElementById('fteVacHint').textContent = fte === 0 ? t('fte_vac_hint') : '';
+  fteLock = false;
+}
+
+iFTE.addEventListener('input', () => { if (!fteLock) syncFTE(+iFTE.value); });
+iPT.addEventListener ('input', () => { if (!fteLock) { const v=parseFloat(iPT.value); syncFTE(isNaN(v)?100:v/5*100); }});
+iH.addEventListener  ('input', () => { if (!fteLock) { const v=parseFloat(iH.value);  syncFTE(isNaN(v)?100:v/8*100); }});
+
+function confirmFTE() {
+  const fte = chkAbw.checked ? 0 : Math.min(200, Math.max(0, +iFTE.value));
+  const emp = S.employees.find(x => x.id === ctx.rid);
+  if (emp) addIv(emp, { startWeekIndex:ctx.lo, endWeekIndex:ctx.hi, fte });
+  closeModal('moFTE');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// BOOKING DETAIL MODAL
+// ════════════════════════════════════════════
+function renderIvList() {
+  const el = document.getElementById('ivList');
+  document.getElementById('moBookDelAll').style.display = ctx.chain.length ? '' : 'none';
+  if (!ctx.chain.length) { el.innerHTML = `<div class="iv-empty">${t('mo_book_empty')}</div>`; return; }
+  el.innerHTML = ctx.chain.map((iv, idx) => {
+    const ptW = (iv.fte/100)*5;
+    const isVac = iv.fte === 0;
+    const vacLabel = isVac ? ` &nbsp;|&nbsp; <span style="color:#e53935;font-weight:700">${t('lbl_vac')}</span>` : `&nbsp;|&nbsp; ${ptW%1===0?ptW.toFixed(0):ptW.toFixed(1)} PT/Wo`;
+    return `<div class="ivi${isVac?' ivi-vac':''}" style="cursor:pointer${isVac?';background:#fff5f5;border-left:3px solid #e53935':''}" onclick="editIvItem(${idx})" title="${t('tt_book_edit')}">
+      <span style="${isVac?'color:#c62828':''}">
+        ${wkLbl(weeks[iv.startWeekIndex])} – ${wkLbl(weeks[iv.endWeekIndex])}
+        &nbsp;|&nbsp; ${iv.fte}% FTE${vacLabel}</span>
+      <button class="ivi-del" onclick="event.stopPropagation();deleteIvItem(${idx})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function openBookModal(empId, wi) {
+  const emp = S.employees.find(x => x.id === empId);
+  if (!emp) return;
+  // If called from PT column (no wi → show all intervals grouped by chain)
+  const chain = (wi !== undefined) ? chainOf(emp, wi) : [...(emp.intervals||[])].sort((a,b)=>a.startWeekIndex-b.startWeekIndex);
+  ctx = { empId, chain };
+  document.getElementById('moBookTitle').textContent = `${t('mo_book_title')}: ${emp.name}`;
+  renderIvList();
+  openModal('moBook');
+}
+
+function deleteIvItem(idx) {
+  const emp = S.employees.find(x => x.id === ctx.empId);
+  if (!emp) return;
+  const iv = ctx.chain[idx];
+  emp.intervals = (emp.intervals||[]).filter(x => x !== iv);
+  ctx.chain.splice(idx, 1);
+  saveAndRender();
+  if (!ctx.chain.length) { closeModal('moBook'); return; }
+  renderIvList();
+}
+
+function deleteAllInChain() {
+  const emp = S.employees.find(x => x.id === ctx.empId);
+  if (!emp) return;
+  const rem = new Set(ctx.chain);
+  emp.intervals = (emp.intervals||[]).filter(x => !rem.has(x));
+  closeModal('moBook');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// INTERVAL EDIT MODAL
+// ════════════════════════════════════════════
+function editIvItem(idx) {
+  ctx.editIdx = idx;
+  const iv = ctx.chain[idx];
+  const opts = weeks.map((w,i) => `<option value="${i}">${wkLbl(w)}</option>`).join('');
+  document.getElementById('iIvStart').innerHTML = opts;
+  document.getElementById('iIvEnd').innerHTML   = opts;
+  document.getElementById('iIvStart').value = iv.startWeekIndex;
+  document.getElementById('iIvEnd').value   = iv.endWeekIndex;
+  const isAbw = iv.fte === 0;
+  document.getElementById('chkIvAbw').checked = isAbw;
+  ['iIvFTE','iIvPT','iIvH'].forEach(id => document.getElementById(id).disabled = isAbw);
+  syncIvFTE(iv.fte);
+  openModal('moIvEdit');
+}
+
+let ivLock = false;
+function syncIvFTE(fte) {
+  ivLock = true;
+  const f = Math.max(0, Math.min(200, isNaN(+fte) ? 100 : +fte));
+  document.getElementById('iIvFTE').value = f.toFixed(1);
+  document.getElementById('iIvPT').value  = (f/100*5).toFixed(1);
+  document.getElementById('iIvH').value   = (f/100*8).toFixed(1);
+  document.getElementById('iIvHint').textContent = f === 0
+    ? t('fte_vac_hint')
+    : `${f.toFixed(0)}% FTE = ${(f/100*5).toFixed(1)} PT/Woche = ${(f/100*8).toFixed(1)} Std/Tag`;
+  ivLock = false;
+}
+
+document.getElementById('iIvFTE').addEventListener('input', () => { if (!ivLock) { const v=parseFloat(document.getElementById('iIvFTE').value); syncIvFTE(isNaN(v)?100:v); }});
+document.getElementById('iIvPT').addEventListener ('input', () => { if (!ivLock) { const v=parseFloat(document.getElementById('iIvPT').value);  syncIvFTE(isNaN(v)?100:v/5*100); }});
+document.getElementById('iIvH').addEventListener  ('input', () => { if (!ivLock) { const v=parseFloat(document.getElementById('iIvH').value);   syncIvFTE(isNaN(v)?100:v/8*100); }});
+
+document.getElementById('chkIvAbw').addEventListener('change', () => {
+  const abw = document.getElementById('chkIvAbw').checked;
+  ['iIvFTE','iIvPT','iIvH'].forEach(id => document.getElementById(id).disabled = abw);
+  if (abw) syncIvFTE(0);
+  else     syncIvFTE(100);
+});
+
+function confirmIvEdit() {
+  const empId = ctx.empId;
+  const emp   = S.employees.find(x => x.id === empId);
+  if (!emp) return;
+  const iv       = ctx.chain[ctx.editIdx];
+  const newStart = +document.getElementById('iIvStart').value;
+  const newEnd   = +document.getElementById('iIvEnd').value;
+  const newFTEv  = document.getElementById('iIvFTE').value;
+  const newFTE   = document.getElementById('chkIvAbw').checked
+    ? 0
+    : Math.max(0, Math.min(200, newFTEv === '' ? 100 : +newFTEv));
+  if (newStart > newEnd) { alert('„Von" muss vor „Bis" liegen.'); return; }
+  // Remove the old interval then add the updated one
+  emp.intervals = (emp.intervals || []).filter(x => x !== iv);
+  addIv(emp, { startWeekIndex: newStart, endWeekIndex: newEnd, fte: newFTE });
+  closeModal('moIvEdit');
+  saveAndRender();
+  // Refresh the booking detail list
+  openBookModal(empId);
+}
+
+// ════════════════════════════════════════════
+// SOLL-PT MODAL
+// ════════════════════════════════════════════
+function buildSollWeekOptions(selId, selectedIdx) {
+  const sel = document.getElementById(selId);
+  sel.innerHTML = `<option value="">${t('mo_soll_none')}</option>` +
+    weeks.map(w => `<option value="${w.index}"${w.index===selectedIdx?' selected':''}>${wkLbl(w)}</option>`).join('');
+}
+
+function openSollPTModal(phId) {
+  const ph = S.phases.find(x => x.id === phId);
+  if (!ph) return;
+  ctx = { phId };
+  document.getElementById('moSollTitle').textContent = `${t('mo_soll_title')}: ${ph.name}`;
+  buildSollWeekOptions('iSollFrom', ph.startWeekIndex ?? '');
+  buildSollWeekOptions('iSollTo',   ph.endWeekIndex   ?? '');
+  document.getElementById('iSollPT').value = ph.sollPT || 0;
+  refreshSollHintFromModal();
+  openModal('moSollPT');
+}
+
+function refreshSollHintFromModal() {
+  const fromIdx = document.getElementById('iSollFrom').value;
+  const toIdx   = document.getElementById('iSollTo').value;
+  const soll    = +document.getElementById('iSollPT').value || 0;
+  const w = (fromIdx !== '' && toIdx !== '') ? (+toIdx - +fromIdx + 1) : 0;
+  document.getElementById('sollHint').textContent = w > 0
+    ? `${w} ${t('mo_soll_weeks')} → ${(soll/w).toFixed(1)} PT/Wo`
+    : t('mo_soll_no_range');
+}
+
+document.getElementById('iSollPT').addEventListener('input', refreshSollHintFromModal);
+
+function confirmSollPT() {
+  const ph = S.phases.find(x => x.id === ctx.phId);
+  if (ph) {
+    ph.sollPT = +document.getElementById('iSollPT').value || 0;
+    const f = document.getElementById('iSollFrom').value;
+    const to = document.getElementById('iSollTo').value;
+    if (f !== '') ph.startWeekIndex = +f;
+    if (to !== '') ph.endWeekIndex  = +to;
+  }
+  closeModal('moSollPT');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// EMPLOYEE EDIT MODAL
+// ════════════════════════════════════════════
+function openEmpModal(empId) {
+  const emp = S.employees.find(x => x.id === empId);
+  if (!emp) return;
+  document.getElementById('iEmpId').value = empId;
+  document.getElementById('iEmpName').value = emp.name;
+  document.getElementById('iEmpName').placeholder = t('ph_empname');
+  document.getElementById('iEmpNote').value = emp.note || '';
+  document.getElementById('iEmpNote').placeholder = t('ph_empnote');
+  // Update modal title with i18n
+  document.querySelector('#moEmp h3').textContent = t('mo_emp_title');
+  openModal('moEmp');
+  setTimeout(() => document.getElementById('iEmpName').focus(), 80);
+}
+
+function confirmEmpEdit() {
+  const empId = document.getElementById('iEmpId').value;
+  const emp = S.employees.find(x => x.id === empId);
+  if (!emp) return;
+  const name = document.getElementById('iEmpName').value.trim();
+  if (name) emp.name = name;
+  emp.note = document.getElementById('iEmpNote').value.trim() || undefined;
+  closeModal('moEmp');
+  saveAndRender();
+}
+
+function deleteEmpFromModal() {
+  const empId = document.getElementById('iEmpId').value;
+  S.employees = S.employees.filter(x => x.id !== empId);
+  closeModal('moEmp');
+  saveAndRender();
+}
+
+// PHASE EDIT MODAL
+// ════════════════════════════════════════════
+function openPhaseModal(phId) {
+  const ph = S.phases.find(x => x.id === phId);
+  if (!ph) return;
+  ctx = { phId };
+  pickedColor = ph.color || getLegendColors()[0];
+  document.getElementById('iPhName').value  = ph.name;
+  document.getElementById('iPhLabel').value = ph.label || '';
+  document.getElementById('iPhLabel').placeholder = t('ph_label');
+  buildColorGrid();
+  // Populate group selector
+  const grpSel = document.getElementById('iPhGroup');
+  const noGrpLbl = uiLang==='en' ? '(no group)' : '(keine Gruppe)';
+  grpSel.innerHTML = `<option value="">${noGrpLbl}</option>` +
+    (S.groups||[]).map(g => `<option value="${g.id}"${ph.groupId===g.id?' selected':''}>${esc(g.name)}</option>`).join('');
+  openModal('moPh');
+}
+
+function confirmPhaseEdit() {
+  const ph = S.phases.find(x => x.id === ctx.phId);
+  if (ph) {
+    ph.name  = document.getElementById('iPhName').value || ph.name;
+    ph.label = document.getElementById('iPhLabel').value.trim() || undefined;
+    ph.color = pickedColor;
+    const oldGroupId = ph.groupId || null;
+    const newGroupId = document.getElementById('iPhGroup').value || null;
+    ph.groupId = newGroupId;
+
+    // If group changed, reposition phase in phMsOrder
+    if (newGroupId !== oldGroupId) {
+      getPhMsOrder();
+      let arr = S.phMsOrder.filter(x => x.id !== ph.id);
+      if (newGroupId) {
+        // Place after last child of the new group
+        const grpIdx = arr.findIndex(x => x.id === newGroupId && x.type === 'group');
+        let insertAt = grpIdx !== -1 ? grpIdx + 1 : arr.length;
+        while (insertAt < arr.length && arr[insertAt].type === 'phase') {
+          const cp = S.phases.find(x => x.id === arr[insertAt].id);
+          if (!cp || cp.groupId !== newGroupId) break;
+          insertAt++;
+        }
+        arr.splice(insertAt, 0, { type: 'phase', id: ph.id });
+      } else {
+        // Removed from group → place after the old group's last child
+        const grpIdx = oldGroupId ? arr.findIndex(x => x.id === oldGroupId && x.type === 'group') : -1;
+        let insertAt = grpIdx !== -1 ? grpIdx + 1 : arr.length;
+        while (insertAt < arr.length && arr[insertAt].type === 'phase') {
+          const cp = S.phases.find(x => x.id === arr[insertAt].id);
+          if (!cp || cp.groupId !== oldGroupId) break;
+          insertAt++;
+        }
+        arr.splice(insertAt, 0, { type: 'phase', id: ph.id });
+      }
+      S.phMsOrder = arr;
+    }
+  }
+  closeModal('moPh');
+  saveAndRender();
+}
+
+function deleteCurrentPhase() {
+  S.phases = S.phases.filter(x => x.id !== ctx.phId);
+  closeModal('moPh');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// MILESTONE MODAL
+// ════════════════════════════════════════════
+function openMsModal(msId, isEdit) {
+  const ms = S.milestones.find(x => x.id === msId);
+  if (!ms) return;
+  ctx = { msId };
+  document.getElementById('moMsTitle').textContent = isEdit ? 'Meilenstein bearbeiten' : 'Meilenstein';
+  document.getElementById('moMsText').textContent  = `„${ms.name}"`;
+  populateMsSel(ms.weekIndex);
+  openModal('moMs');
+}
+
+function populateMsSel(sel) {
+  document.getElementById('iMsWk').innerHTML =
+    weeks.map((w,i) => `<option value="${i}"${i===sel?' selected':''}>${wkLbl(w)} (${MN[w.month]} ${w.year})</option>`).join('');
+}
+
+function confirmMsMove() {
+  const ms = S.milestones.find(x => x.id === ctx.msId);
+  if (ms) ms.weekIndex = +document.getElementById('iMsWk').value;
+  closeModal('moMs');
+  saveAndRender();
+}
+
+function deleteMsFromModal() {
+  S.milestones = S.milestones.filter(x => x.id !== ctx.msId);
+  closeModal('moMs');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// MILESTONE EDIT MODAL (name + color)
+// ════════════════════════════════════════════
+function openMsEditModal(msId) {
+  const ms = S.milestones.find(x => x.id === msId);
+  if (!ms) return;
+  ctx = { msId };
+  pickedColor = ms.color || '#ad1457';
+  document.getElementById('iMsEditName').value = ms.name;
+  document.getElementById('iMsLabel').value    = ms.label || '';
+  document.getElementById('iMsLabel').placeholder = t('ph_label');
+  // populate group dropdown
+  const gSel = document.getElementById('iMsGroup');
+  const noGrpLbl = uiLang==='en' ? '(no group)' : '(keine Gruppe)';
+  gSel.innerHTML = `<option value="">${noGrpLbl}</option>` +
+    (S.groups||[]).map(g=>`<option value="${g.id}"${ms.groupId===g.id?' selected':''}>${esc(g.name)}</option>`).join('');
+  buildMsColorGrid();
+  openModal('moMsEdit');
+}
+
+// buildMsColorGrid defined above via buildAnyColorGrid
+
+function confirmMsEdit() {
+  const ms = S.milestones.find(x => x.id === ctx.msId);
+  if (ms) {
+    const n = document.getElementById('iMsEditName').value.trim();
+    if (n) ms.name = n;
+    ms.label = document.getElementById('iMsLabel').value.trim() || undefined;
+    ms.color = pickedColor;
+    const oldGroupId = ms.groupId || null;
+    const newGroupId = document.getElementById('iMsGroup').value || null;
+    ms.groupId = newGroupId;
+    if (newGroupId !== oldGroupId) {
+      getPhMsOrder();
+      let arr = S.phMsOrder.filter(x => x.id !== ms.id);
+      if (newGroupId) {
+        const grpIdx = arr.findIndex(x => x.id === newGroupId && x.type === 'group');
+        let insertAt = grpIdx !== -1 ? grpIdx + 1 : arr.length;
+        while (insertAt < arr.length &&
+               (arr[insertAt].type === 'phase' || arr[insertAt].type === 'milestone')) {
+          const cp = S.phases.find(x => x.id === arr[insertAt].id) ||
+                     S.milestones.find(x => x.id === arr[insertAt].id);
+          if (!cp || cp.groupId !== newGroupId) break;
+          insertAt++;
+        }
+        arr.splice(insertAt, 0, { type: 'milestone', id: ms.id });
+      } else {
+        const grpIdx = oldGroupId ? arr.findIndex(x => x.id === oldGroupId && x.type === 'group') : -1;
+        let insertAt = grpIdx !== -1 ? grpIdx + 1 : arr.length;
+        while (insertAt < arr.length &&
+               (arr[insertAt].type === 'phase' || arr[insertAt].type === 'milestone')) {
+          const cp = S.phases.find(x => x.id === arr[insertAt].id) ||
+                     S.milestones.find(x => x.id === arr[insertAt].id);
+          if (!cp || cp.groupId !== oldGroupId) break;
+          insertAt++;
+        }
+        arr.splice(insertAt, 0, { type: 'milestone', id: ms.id });
+      }
+      S.phMsOrder = arr;
+    }
+  }
+  closeModal('moMsEdit');
+  saveAndRender();
+}
+
+function deleteMsFromEdit() {
+  S.milestones = S.milestones.filter(x => x.id !== ctx.msId);
+  closeModal('moMsEdit');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// ADD ITEMS
+// ════════════════════════════════════════════
+function deleteRow(type, id) {
+  if (type === 'employee')  S.employees  = S.employees.filter(x => x.id !== id);
+  if (type === 'milestone') S.milestones = S.milestones.filter(x => x.id !== id);
+  saveAndRender();
+}
+
+function addEmployee() {
+  S.employees.push({ id:uid(), name:`Mitarbeiter ${S.employees.length+1}`, intervals:[] });
+  saveAndRender();
+}
+
+function addPhase() {
+  const i = S.phases.length;
+  const defPh = getLegendColors()[i % getLegendColors().length] || '#90caf9';
+  S.phases.push({ id:uid(), name:`Phase ${i+1}`, color:defPh,
+                  startWeekIndex:null, endWeekIndex:null, sollPT:0 });
+  saveAndRender();
+}
+
+function addMilestone() {
+  const defColor = getLegendColors()[0] || '#f48fb1';
+  S.milestones.push({ id:uid(), name:`Meilenstein ${S.milestones.length+1}`, weekIndex:null, color:defColor });
+  saveAndRender();
+}
+
+function addGroup() {
+  if (!S.groups) S.groups = [];
+  const defColor = getLegendColors()[0] || '#90caf9';
+  S.groups.push({ id:uid(), name:`Gruppe ${S.groups.length+1}`, color:defColor });
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// GROUP EDIT MODAL
+// ════════════════════════════════════════════
+function openGroupModal(grpId) {
+  const grp = (S.groups||[]).find(x => x.id === grpId);
+  if (!grp) return;
+  ctx = { grpId };
+  document.getElementById('iGrpName').value = grp.name;
+  openModal('moGroup');
+}
+
+function confirmGroupEdit() {
+  const grp = (S.groups||[]).find(x => x.id === ctx.grpId);
+  if (grp) {
+    const n = document.getElementById('iGrpName').value.trim();
+    if (n) grp.name = n;
+  }
+  closeModal('moGroup');
+  saveAndRender();
+}
+
+function deleteGroup() {
+  // Unlink phases from this group
+  for (const ph of S.phases) if (ph.groupId === ctx.grpId) ph.groupId = null;
+  S.groups = (S.groups||[]).filter(x => x.id !== ctx.grpId);
+  closeModal('moGroup');
+  saveAndRender();
+}
+
+// ════════════════════════════════════════════
+// LEGEND MODAL
+// ════════════════════════════════════════════
+function openLegendModal() {
+  legendPickedColor = PRESET_COLORS[0].color;
+  renderLegendList();
+  buildLegendPresetGrid();
+  openModal('moLegend');
+}
+
+function buildLegendPresetGrid() {
+  const used = new Set((S.legend||[]).map(x => x.color));
+  document.getElementById('legendPresetGrid').innerHTML = PRESET_COLORS.map(p => {
+    const isUsed = used.has(p.color);
+    return `<div class="csw${p.color===legendPickedColor?' active':''}${isUsed?' csw-used':''}"
+          style="background:${p.color}"
+          title="${p.name}${isUsed?' (vergeben)':''}" data-pc="${p.color}"
+          onclick="${isUsed?'':'pickLegendPreset(\''+p.color+'\')'}"></div>`;
+  }).join('');
+}
+
+function pickLegendPreset(c) {
+  legendPickedColor = c;
+  // Update active state in preset grid
+  document.querySelectorAll('#legendPresetGrid .csw').forEach(el =>
+    el.classList.toggle('active', el.dataset.pc === c));
+  // Pre-fill name from PRESET_COLORS
+  const preset = PRESET_COLORS.find(p => p.color === c);
+  const nameInp = document.getElementById('iLegendName');
+  if (preset && !nameInp.value.trim()) nameInp.value = uiLang==='en' ? preset.color : preset.name;
+}
+
+function renderLegendList() {
+  const entries = getLegendEntries();
+  const emptyMsg = uiLang==='en' ? 'No entries yet' : 'Noch keine Einträge';
+  const editTip  = uiLang==='en' ? 'Click to edit' : 'Klicken zum Bearbeiten';
+  const delTip   = uiLang==='en' ? 'Delete' : 'Löschen';
+  document.getElementById('legendList').innerHTML = entries.length
+    ? entries.map(e =>
+        `<div class="legend-item" data-lid="${e.id}">
+          <span class="legend-gh" data-lid="${e.id}" title="${uiLang==='en'?'Drag to reorder':'Ziehen zum Sortieren'}">⠿</span>
+          <div class="legend-swatch" style="background:${e.color};cursor:pointer" onclick="editLegendEntry('${e.id}')" title="${editTip}"></div>
+          <span class="legend-item-name" style="cursor:pointer" onclick="editLegendEntry('${e.id}')" title="${editTip}">${esc(e.name)}</span>
+          <span class="legend-item-del" onclick="deleteLegendEntry('${e.id}')" title="${delTip}">✕</span>
+        </div>`).join('')
+    : `<p style="font-size:12px;color:#aaa;padding:4px 0">${emptyMsg}</p>`;
+  // Bind legend drag handles
+  document.querySelectorAll('#legendList .legend-gh').forEach(gh => {
+    gh.addEventListener('mousedown', e => startLegendDrag(e, gh.dataset.lid));
+  });
+}
+
+function addLegendEntry() {
+  if (!S.legend) S.legend = [];
+  // Check if color already in legend
+  if (S.legend.find(x => x.color === legendPickedColor)) return;
+  const name = document.getElementById('iLegendName').value.trim()
+             || PRESET_COLORS.find(p => p.color === legendPickedColor)?.name
+             || legendPickedColor;
+  S.legend.push({ id: uid(), name, color: legendPickedColor });
+  document.getElementById('iLegendName').value = '';
+  // Move to next available preset color
+  const used = new Set(S.legend.map(x => x.color));
+  const next = PRESET_COLORS.find(p => !used.has(p.color));
+  if (next) legendPickedColor = next.color;
+  renderLegendList();
+  buildLegendPresetGrid();
+  saveAndRender();
+}
+
+function editLegendEntry(lid) {
+  if (!S.legend) return;
+  const entry = S.legend.find(x => x.id === lid);
+  if (!entry) return;
+  // Remove from list (will be re-added via addLegendEntry)
+  S.legend = S.legend.filter(x => x.id !== lid);
+  // Pre-fill form
+  document.getElementById('iLegendName').value = entry.name;
+  legendPickedColor = entry.color;
+  renderLegendList();
+  buildLegendPresetGrid();
+  saveAndRender();
+}
+
+function deleteLegendEntry(lid) {
+  if (!S.legend) return;
+  S.legend = S.legend.filter(x => x.id !== lid);
+  renderLegendList();
+  buildLegendPresetGrid();
+  saveAndRender();
+}
+
+// ── LEGEND LIST DRAG & DROP ──────────────────
+let legDrag = null;
+
+function startLegendDrag(e, lid) {
+  e.preventDefault();
+  e.stopPropagation();
+  const el = document.querySelector(`#legendList [data-lid="${lid}"].legend-item`);
+  if (!el) return;
+  legDrag = { lid, el, lastTarget: null };
+  el.classList.add('leg-dragging');
+  document.addEventListener('mousemove', onLegDragMove);
+  document.addEventListener('mouseup',   onLegDragUp, { once: true });
+}
+
+function onLegDragMove(e) {
+  if (!legDrag) return;
+  document.querySelectorAll('.leg-drag-over').forEach(x => x.classList.remove('leg-drag-over'));
+  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.legend-item[data-lid]');
+  if (target && target !== legDrag.el) {
+    legDrag.lastTarget = target.dataset.lid;
+    target.classList.add('leg-drag-over');
+  } else {
+    legDrag.lastTarget = null;
+  }
+}
+
+function onLegDragUp() {
+  document.removeEventListener('mousemove', onLegDragMove);
+  document.querySelectorAll('.leg-drag-over').forEach(x => x.classList.remove('leg-drag-over'));
+  if (legDrag) {
+    legDrag.el.classList.remove('leg-dragging');
+    if (legDrag.lastTarget && legDrag.lastTarget !== legDrag.lid) {
+      const arr = [...S.legend];
+      const fi = arr.findIndex(x => x.id === legDrag.lid);
+      const ti = arr.findIndex(x => x.id === legDrag.lastTarget);
+      if (fi !== -1 && ti !== -1) {
+        const [item] = arr.splice(fi, 1);
+        arr.splice(ti, 0, item);
+        S.legend = arr;
+        renderLegendList();
+        buildLegendPresetGrid();
+        saveAndRender();
+      }
+    }
+    legDrag = null;
+  }
+}
+
+// ════════════════════════════════════════════
+// ROW DRAG & DROP (reorder within category)
+// ════════════════════════════════════════════
+function startRowDrag(e, gh) {
+  e.preventDefault();
+  e.stopPropagation();
+  const type = gh.dataset.ghtype;
+  const id   = gh.dataset.ghid;
+  const tr   = gh.closest('tr');
+  rowDrag = { type, id, tr, lastTarget: null };
+  tr.classList.add('dragging');
+  document.addEventListener('mousemove', onRDMove);
+  document.addEventListener('mouseup',   onRDUp);
+}
+
+function onRDMove(e) {
+  if (!rowDrag) return;
+  // pointer-events:none on .dragging lets elementFromPoint see through the dragged row
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const tr = el?.closest('tr[data-rt]');
+  document.querySelectorAll('.drag-top,.drag-bottom,.drag-into').forEach(x =>
+    x.classList.remove('drag-top','drag-bottom','drag-into'));
+  if (!tr || tr === rowDrag.tr) { rowDrag.lastTarget = null; return; }
+  if (!sameCat(rowDrag.type, tr.dataset.rt)) { rowDrag.lastTarget = null; return; }
+  // Phase or milestone dragged onto group header → "join group" indicator
+  if ((rowDrag.type === 'phase' || rowDrag.type === 'milestone') && tr.dataset.rt === 'group') {
+    rowDrag.lastTarget = { tr, before: 'into' };
+    tr.classList.add('drag-into');
+    return;
+  }
+  const rect = tr.getBoundingClientRect();
+  const before = e.clientY < rect.top + rect.height / 2;
+  rowDrag.lastTarget = { tr, before };
+  tr.classList.add(before ? 'drag-top' : 'drag-bottom');
+}
+
+function sameCat(a, b) {
+  if (a === 'employee' && b === 'employee') return true;
+  if (['phase','milestone','group'].includes(a) && ['phase','milestone','group'].includes(b)) return true;
+  return false;
+}
+
+function onRDUp() {
+  document.removeEventListener('mousemove', onRDMove);
+  document.removeEventListener('mouseup',   onRDUp);
+  document.querySelectorAll('.drag-top,.drag-bottom,.drag-into').forEach(x =>
+    x.classList.remove('drag-top','drag-bottom','drag-into'));
+  if (rowDrag) {
+    rowDrag.tr.classList.remove('dragging');
+    if (rowDrag.lastTarget) {
+      reorderRow(rowDrag.type, rowDrag.id, rowDrag.lastTarget.tr.dataset.rid, rowDrag.lastTarget.before);
+    }
+    rowDrag = null;
+  }
+}
+
+function reorderRow(type, fromId, toId, before) {
+  function stdMove(arr) {
+    const a = [...arr];
+    const fi = a.findIndex(x => x.id === fromId);
+    if (fi === -1) return a;
+    const [item] = a.splice(fi, 1);
+    const ti = a.findIndex(x => x.id === toId);
+    if (ti === -1) { a.push(item); return a; }
+    a.splice(before === true ? ti : ti + 1, 0, item);
+    return a;
+  }
+
+  if (type === 'employee') { S.employees = stdMove(S.employees); saveAndRender(); return; }
+
+  if (['phase','milestone','group'].includes(type)) {
+    getPhMsOrder();
+
+    if (before === 'into') {
+      // Assign phase or milestone to group; place after last child of that group in phMsOrder
+      const item = type === 'phase' ? S.phases.find(x => x.id === fromId)
+                                    : S.milestones.find(x => x.id === fromId);
+      const toGrp = S.groups.find(x => x.id === toId);
+      if (item && toGrp) {
+        item.groupId = toGrp.id;
+        let arr = S.phMsOrder.filter(x => x.id !== fromId);
+        const grpIdx = arr.findIndex(x => x.id === toGrp.id);
+        let insertAt = grpIdx + 1;
+        while (insertAt < arr.length &&
+               (arr[insertAt].type === 'phase' || arr[insertAt].type === 'milestone')) {
+          const cp = S.phases.find(x => x.id === arr[insertAt].id) ||
+                     S.milestones.find(x => x.id === arr[insertAt].id);
+          if (!cp || cp.groupId !== toGrp.id) break;
+          insertAt++;
+        }
+        arr.splice(insertAt, 0, { type, id: fromId });
+        S.phMsOrder = arr;
+      }
+    } else {
+      S.phMsOrder = stdMove(S.phMsOrder);
+      // When a phase/milestone is reordered, update its groupId based on target context
+      if (type === 'phase') {
+        const ph = S.phases.find(x => x.id === fromId);
+        if (ph) {
+          const targetPh = S.phases.find(x => x.id === toId);
+          if (targetPh?.groupId) {
+            ph.groupId = targetPh.groupId;
+          } else {
+            delete ph.groupId;
+          }
+        }
+      } else if (type === 'milestone') {
+        const ms = S.milestones.find(x => x.id === fromId);
+        if (ms) {
+          const targetMs = S.milestones.find(x => x.id === toId);
+          const targetPh = S.phases.find(x => x.id === toId);
+          const targetGroupId = targetMs?.groupId || targetPh?.groupId || null;
+          if (targetGroupId) {
+            ms.groupId = targetGroupId;
+          } else {
+            delete ms.groupId;
+          }
+        }
+      }
+    }
+    saveAndRender();
+  }
+}
+
+// ════════════════════════════════════════════
+// SCROLL TO TODAY
+// ════════════════════════════════════════════
+function scrollToToday() {
+  if (todayWi < 0) { alert('Heute liegt außerhalb des Projektzeitraums.'); return; }
+  const th = document.getElementById(`wh${todayWi}`);
+  if (th) {
+    const outer = document.getElementById('go');
+    // Scroll so today is ~centered, accounting for sticky 480px left panel
+    const stickyW = 480;
+    const cellLeft = th.offsetLeft - stickyW;
+    const viewW = outer.clientWidth - stickyW;
+    outer.scrollLeft = Math.max(0, cellLeft - viewW / 2 + 17);
+    th.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+}
+
+// ════════════════════════════════════════════
+// EXPORT / IMPORT
+// ════════════════════════════════════════════
+function openExportModal() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const yy  = String(now.getFullYear()).slice(2);
+  const prefix = `${yy}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())} `;
+  document.getElementById('iExpPrefix').textContent = prefix;
+  document.getElementById('iExpName').value = S.projectName || 'Projekt';
+  document.getElementById('iExpComment').value = '';
+  openModal('moExp');
+}
+
+function buildExportBlob() {
+  const comment = document.getElementById('iExpComment').value;
+  const data = { ...S, _meta: { comment, exportedAt: new Date().toISOString() } };
+  return new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+}
+
+function buildExportFilename() {
+  const prefix = document.getElementById('iExpPrefix').textContent;
+  const name   = document.getElementById('iExpName').value.trim() || 'Projekt';
+  return `${prefix}${name}.json`;
+}
+
+function doExport(usePicker) {
+  const filename = buildExportFilename();
+  const blob     = buildExportBlob();
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: filename
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+  closeModal('moExp');
+}
+
+async function doExportSavePicker() {
+  const filename = buildExportFilename();
+  const blob     = buildExportBlob();
+  if (window.showSaveFilePicker) {
+    try {
+      const fh = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: 'JSON-Datei', accept: {'application/json': ['.json']} }]
+      });
+      const w = await fh.createWritable();
+      await w.write(blob);
+      await w.close();
+      closeModal('moExp');
+    } catch(e) {
+      if (e.name !== 'AbortError') alert('Fehler beim Speichern: ' + e.message);
+    }
+  } else {
+    // Fallback für Browser ohne showSaveFilePicker
+    doExport(false);
+  }
+}
+
+document.getElementById('fi').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      pendingImport = d;
+      showNotif(`Datei „${file.name}" gefunden – Daten importieren?`);
+    } catch { alert('Ungültige JSON-Datei.'); }
+    e.target.value = '';
+  };
+  r.readAsText(file);
+});
+
+function confirmImport() {
+  if (!pendingImport) return;
+  applyImport(pendingImport);
+  pendingImport = null;
+  dismissNotif();
+}
+
+function applyImport(d) {
+  if (!d.employees || !d.phases || !d.milestones) { alert('Ungültige Dateistruktur.'); return; }
+  Object.assign(S, d);
+  delete S._meta;
+  document.getElementById('pnInput').value = S.projectName || 'Mein Projekt';
+  buildWeeks();
+  secCollapsed.emp = false;
+  secCollapsed.ph  = false;
+  render();
+}
+
+async function trySilentLoad() {
+  try {
+    const r = await fetch('projekt_planung.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    pendingImport = d;
+    showNotif('Lokale Datei „projekt_planung.json" gefunden – Daten importieren?');
+  } catch {}
+}
+
+// ════════════════════════════════════════════
+// NOTIFICATION
+// ════════════════════════════════════════════
+function showNotif(msg) {
+  document.getElementById('notifMsg').textContent = msg;
+  document.getElementById('notif').classList.remove('hidden');
+}
+function dismissNotif() {
+  document.getElementById('notif').classList.add('hidden');
+  pendingImport = null;
+}
+
+// ════════════════════════════════════════════
+// TOOLTIP
+// ════════════════════════════════════════════
+const tipEl = document.getElementById('tip');
+function showTip(e, txt) { tipEl.textContent = txt; tipEl.classList.remove('hidden'); moveTip(e); }
+function moveTip(e)       { tipEl.style.left = (e.clientX+14)+'px'; tipEl.style.top = (e.clientY+14)+'px'; }
+function hideTip()        { tipEl.classList.add('hidden'); }
+
+// ════════════════════════════════════════════
+// MODAL HELPERS
+// ════════════════════════════════════════════
+function openModal(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('hidden');
+  el.onclick = e => { if (e.target === el) closeModal(id); };
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ════════════════════════════════════════════
+// PERSISTENCE
+// ════════════════════════════════════════════
+function saveAndRender() { render(); }
+
+// ════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════════
+// HEADER INPUTS
+// ════════════════════════════════════════════
+document.getElementById('pnInput').addEventListener('input', e => {
+  S.projectName = e.target.value;
+});
+
+document.getElementById('projStart').addEventListener('change', e => {
+  S.projStartDate = e.target.value;
+  document.getElementById('projStartLbl').textContent = toEuroDate(e.target.value) || t('ph_projname');
+  buildWeeks();
+  saveAndRender();
+});
+
+document.getElementById('projEnd').addEventListener('change', e => {
+  S.projEndDate = e.target.value;
+  document.getElementById('projEndLbl').textContent = toEuroDate(e.target.value) || t('ph_projname');
+  buildWeeks();
+  saveAndRender();
+});
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+function init() {
+  document.getElementById('pnInput').value = S.projectName || 'Mein Projekt';
+  buildWeeks();  // sets defaults + syncs date inputs
+  render();
+  trySilentLoad();
+  applyLang();
+  // Auto-scroll to today on first load
+  setTimeout(scrollToToday, 300);
+}
+
+init();
+</script>
+</body>
+</html>
